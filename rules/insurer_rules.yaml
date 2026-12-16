@@ -1,0 +1,32 @@
+# MOCK insurer-approved product rules. In production these come from the licensed insurer;
+# Zera (the intermediary) only applies them. The AI layer never reads or edits this file.
+product:
+  name: "Dukaan Kavach Basic (mock)"
+  insurer: "Demo General Insurance Co. (fictional)"
+  cover_period_days: 365
+  settlement_linked_daily_inr:        # price per stock band, fixed by insurer
+    low: 10
+    mid: 20
+    high: 30
+  sum_insured_inr:
+    low: 50000
+    mid: 150000
+    high: 400000
+  covers: [fire, theft, stock_damage, payment_device_theft_or_damage]
+  exclusions:
+    - "Losses before the policy start date"
+    - "Intentional damage or fraud"
+    - "Stock not declared in the Dukaan Passport band"
+    - "Any claim is subject to insurer review and approval"
+eligibility:
+  min_shop_age_months: 3
+  allowed_stock_bands: [low, mid, high]
+  device_required: true
+claims:
+  fnl_required_fields: [loss_type, loss_date, description, estimated_loss_inr]
+  loss_types: [fire, theft, stock_damage, device_theft, device_damage]
+  review_threshold_confidence: 0.75   # below this, FNOL is flagged for human review
+disclosures:
+  never_say: ["instant payout", "guaranteed", "free"]
+nudges:
+  max_ignored_offers_before_suppression: 2

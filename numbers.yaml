@@ -1,0 +1,31 @@
+# Single source of truth for every figure used in the app, tests and README.
+# kind: "sourced" = taken from a cited source; "assumption" = our planning hypothesis.
+market:
+  paytm_registered_merchants_cr: {value: 5.2, kind: sourced, source: "Paytm Q2 FY27 release, 30 Sep 2026"}
+  paytm_subscription_merchants_cr: {value: 1.64, kind: sourced, source: "Paytm Q2 FY27 release, 30 Sep 2026"}
+  udyam_msmes_cr: {value: 7.61, kind: sourced, source: "Udyam registration portal (as cited in pitch)"}
+  udyam_micro_share_pct: {value: 99.3, kind: sourced, source: "Udyam registration portal (as cited in pitch)"}
+  udyam_trading_share_pct: {value: 43, kind: sourced, source: "Udyam registration portal (as cited in pitch)"}
+pricing:
+  daily_premium_inr: {value: 20, kind: assumption, source: "Midpoint of the Rs 10-30/day range shown to merchants"}
+  daily_premium_min_inr: {value: 10, kind: assumption}
+  daily_premium_max_inr: {value: 30, kind: assumption}
+  days_per_year: {value: 365, kind: sourced, source: "Calendar"}
+funnel:
+  optin_year1_pct: {value: 2, kind: assumption}
+  optin_year2_pct: {value: 5, kind: assumption}
+revenue:
+  intermediary_yield_pct: {value: 10, kind: assumption, source: "Subject to IRDAI-permitted remuneration; to be confirmed by counsel"}
+  intermediary_yield_low_pct: {value: 5, kind: assumption}
+  intermediary_yield_high_pct: {value: 15, kind: assumption}
+model_years:
+  # average active policies, operating cost in INR crore (planning estimates)
+  - {year: 1, avg_policies: 500, opex_cr: 0.90}
+  - {year: 2, avg_policies: 25000, opex_cr: 2.50}
+  - {year: 3, avg_policies: 100000, opex_cr: 4.00}
+pilot:
+  invited_min: {value: 5000, kind: assumption}
+  invited_max: {value: 10000, kind: assumption}
+  duration_days: {value: 45, kind: assumption}
+  kill_optin_pct: {value: 15, kind: assumption}
+  kill_retention_day60_pct: {value: 70, kind: assumption}

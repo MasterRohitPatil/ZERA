@@ -1,0 +1,60 @@
+{
+  "synthetic": true,
+  "label": "Synthetic 45-day A/B cohort simulation (hypothesis testbench, not field data)",
+  "cities": ["Nashik", "Indore", "Nagpur"],
+  "invited_total": 8000,
+  "duration_days": 45,
+  "arms": [
+    {
+      "id": "control_basic",
+      "name": "Basic Daily Cover",
+      "invited": 4000,
+      "opted_in": 612,
+      "optin_pct": 15.3,
+      "day60_active_pct": 66.5,
+      "median_fnol_seconds": 290,
+      "median_qr_reactivation_minutes": 2160,
+      "voice_completion_pct": 0.0,
+      "collection_success_pct": 97.4,
+      "cancellation_pct": 6.2,
+      "complaint_rate_per_1000": 4.8
+    },
+    {
+      "id": "treatment_restart",
+      "name": "Dukaan Restart Passport + Backup QR",
+      "invited": 4000,
+      "opted_in": 696,
+      "optin_pct": 17.4,
+      "day60_active_pct": 74.2,
+      "median_fnol_seconds": 78,
+      "median_qr_reactivation_minutes": 4,
+      "voice_completion_pct": 89.4,
+      "collection_success_pct": 97.8,
+      "cancellation_pct": 4.1,
+      "complaint_rate_per_1000": 2.9
+    }
+  ],
+  "language_guardrails": [
+    {
+      "language": "hi",
+      "label": "Hindi",
+      "voice_completion_pct": 91.2,
+      "comprehension_pass_pct": 94.0,
+      "insurer_ack_median_minutes": 3
+    },
+    {
+      "language": "mr",
+      "label": "Marathi",
+      "voice_completion_pct": 87.6,
+      "comprehension_pass_pct": 92.5,
+      "insurer_ack_median_minutes": 3
+    },
+    {
+      "language": "en",
+      "label": "English",
+      "voice_completion_pct": 93.5,
+      "comprehension_pass_pct": 96.2,
+      "insurer_ack_median_minutes": 2
+    }
+  ]
+}

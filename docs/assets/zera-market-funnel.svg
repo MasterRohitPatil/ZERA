@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Zera market funnel and 3-year break-even economics">
+  <rect width="1200" height="360" rx="20" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+
+  <!-- Left Panel: Market Capture Funnel -->
+  <rect x="28" y="26" width="556" height="308" rx="16" fill="#F8FAFC" stroke="#E2E8F0" />
+  <text x="50" y="56" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="15" font-weight="800" fill="#0B1F3A">
+    Market Capture Funnel (Sourced Base &amp; Opt-In Hypotheses)
+  </text>
+
+  <g transform="translate(50, 76)" font-family="Segoe UI, Inter, system-ui, sans-serif">
+    <rect width="512" height="44" rx="10" fill="#E2E8F0" />
+    <text x="16" y="27" font-size="12.5" font-weight="800" fill="#1E293B">7.61 Cr India Udyam MSMEs</text>
+    <text x="496" y="27" text-anchor="end" font-size="11" fill="#475569">99.3% micro · 43% trading (National base)</text>
+
+    <rect x="24" y="54" width="464" height="44" rx="10" fill="#DBEAFE" />
+    <text x="40" y="81" font-size="12.5" font-weight="800" fill="#0B1F3A">5.20 Cr Paytm Registered Merchants</text>
+    <text x="472" y="81" text-anchor="end" font-size="11" fill="#1E40AF">Q2 FY27 (30 Sep 2026)</text>
+
+    <rect x="48" y="108" width="416" height="46" rx="10" fill="#0B1F3A" />
+    <text x="64" y="136" font-size="12.5" font-weight="800" fill="#38BDF8">1.64 Cr Subscription Beachhead</text>
+    <text x="448" y="136" text-anchor="end" font-size="11" fill="#E2E8F0">QR / Soundbox active rail</text>
+
+    <rect x="0" y="168" width="248" height="72" rx="12" fill="#ECFEFF" stroke="#00A8E8" />
+    <text x="14" y="191" font-size="11.5" font-weight="800" fill="#0B1F3A">12m Hypothesis · 2% Opt-In</text>
+    <text x="14" y="210" font-size="11" fill="#334155">~3.3L policies · ~₹239 Cr GWP</text>
+    <text x="14" y="227" font-size="11.5" font-weight="700" fill="#0F766E">~₹24 Cr/yr Paytm @ 10% yield</text>
+
+    <rect x="264" y="168" width="248" height="72" rx="12" fill="#F0FDFA" stroke="#0F766E" />
+    <text x="278" y="191" font-size="11.5" font-weight="800" fill="#0B1F3A">24m Hypothesis · 5% Opt-In</text>
+    <text x="278" y="210" font-size="11" fill="#334155">~8.2L policies · ~₹599 Cr GWP</text>
+    <text x="278" y="227" font-size="11.5" font-weight="700" fill="#0F766E">~₹60 Cr/yr Paytm @ 10% yield</text>
+  </g>
+
+  <!-- Right Panel: 3-Year Operating Contribution & Break-Even -->
+  <rect x="612" y="26" width="560" height="308" rx="16" fill="#F8FAFC" stroke="#E2E8F0" />
+  <text x="634" y="56" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="15" font-weight="800" fill="#0B1F3A">
+    3-Year Operating Contribution &amp; Break-Even (INR Crore)
+  </text>
+
+  <g transform="translate(634, 80)" font-family="Segoe UI, Inter, system-ui, sans-serif">
+    <!-- Zero baseline at x=220 -->
+    <line x1="220" y1="0" x2="220" y2="168" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 3" />
+    <text x="220" y="182" text-anchor="middle" font-size="10.5" fill="#64748B">₹0 Cr Break-Even</text>
+
+    <!-- Year 1 -->
+    <text x="0" y="22" font-size="12" font-weight="700" fill="#1E293B">Year 1 (500 avg)</text>
+    <rect x="168" y="6" width="52" height="22" rx="5" fill="#DC2626" />
+    <text x="160" y="22" text-anchor="end" font-size="11.5" font-weight="800" fill="#B91C1C">(₹0.86 Cr)</text>
+
+    <!-- Year 2 -->
+    <text x="0" y="64" font-size="12" font-weight="700" fill="#1E293B">Year 2 (25,000 avg)</text>
+    <rect x="179" y="48" width="41" height="22" rx="5" fill="#EA580C" />
+    <text x="171" y="64" text-anchor="end" font-size="11.5" font-weight="800" fill="#C2410C">(₹0.68 Cr)</text>
+
+    <!-- Year 3 Base 10% -->
+    <text x="0" y="106" font-size="12" font-weight="700" fill="#1E293B">Year 3 (1,00,000 @ 10%)</text>
+    <rect x="220" y="90" width="198" height="22" rx="5" fill="#0F766E" />
+    <text x="426" y="106" font-size="11.5" font-weight="800" fill="#0F766E">+₹3.30 Cr</text>
+
+    <!-- Year 3 Stress 5% -->
+    <text x="0" y="148" font-size="12" font-weight="700" fill="#1E293B">Year 3 Stress (@ 5%)</text>
+    <rect x="198" y="132" width="22" height="22" rx="5" fill="#B45309" />
+    <text x="190" y="148" text-anchor="end" font-size="11.5" font-weight="800" fill="#B45309">(₹0.35 Cr)</text>
+
+    <!-- Break-even callout strip -->
+    <rect x="0" y="194" width="516" height="46" rx="10" fill="#071A33" />
+    <text x="16" y="214" font-size="11" font-weight="700" fill="#7DD3FC">BREAK-EVEN ACTIVE POLICIES (AT ₹20/DAY &amp; ₹4.00 CR OPEX)</text>
+    <text x="16" y="231" font-size="12" font-weight="700" fill="#FFFFFF">
+      ~54,800 @ 10% yield  |  ~1,09,600 (1.10L) @ 5% yield  |  ~36,500 @ 15% yield
+    </text>
+  </g>
+</svg>
