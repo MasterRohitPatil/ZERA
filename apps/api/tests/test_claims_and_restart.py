@@ -94,6 +94,7 @@ def test_economics_device_logistics_sensitivity(client):
 def test_seeded_demo_merchant_csv_activity_and_audit(client):
     seeded = client.post("/api/demo/seed").json()
     mid = seeded["merchant_id"]
+    client.headers.update({"Authorization": f"Bearer {seeded['access_token']}"})
     assert mid == "mer_demo_sharma"
     # Before settlement consent, band is blocked
     assert client.get(f"/api/merchants/{mid}/activity").json()["band"] is None
@@ -129,6 +130,7 @@ def test_pilot_endpoint_returns_synthetic_ab_arms(client):
 def test_settlement_series_is_gated_by_dpdp_consent(client):
     seeded = client.post("/api/demo/seed").json()
     mid = seeded["merchant_id"]
+    client.headers.update({"Authorization": f"Bearer {seeded['access_token']}"})
     before = client.get(f"/api/merchants/{mid}/settlements").json()
     assert before["consented"] is False and before["days"] == []
 

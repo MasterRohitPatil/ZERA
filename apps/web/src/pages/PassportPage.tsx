@@ -203,6 +203,21 @@ export function PassportPage() {
                   <div className="mt-1 font-mono text-white">{passport.created_at.slice(0, 10)}</div>
                 </div>
               </div>
+
+              {passport.seal_hash && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/20 px-3.5 py-2.5 text-[11px]">
+                  <span className="font-mono text-sky-200">
+                    SHA-256 Seal: <b className="text-white">{passport.seal_hash.slice(0, 16)}…</b>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/merchant/certificate")}
+                    className="rounded-lg bg-white/15 px-3 py-1 font-bold text-white hover:bg-white/25"
+                  >
+                    Print / Save Certificate PDF →
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">

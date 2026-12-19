@@ -25,9 +25,11 @@ export function VoiceClaimPage() {
     transcribeAudio,
     draftClaim,
     submitClaim,
+    replyClaim,
   } = useZera();
 
   const [transcript, setTranscript] = useState("");
+  const [replyText, setReplyText] = useState("");
   const [draft, setDraft] = useState<ClaimDraft | null>(null);
   const [submitRes, setSubmitRes] = useState<ClaimSubmitResult | null>(null);
   const [recording, setRecording] = useState(false);
@@ -361,35 +363,61 @@ export function VoiceClaimPage() {
         </div>
       </div>
 
-      {/* Claims Ledger */}
+      {/* Claims Ledger with Insurer Decision Timeline & Reply */}
       {claims.length > 0 && (
-        <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="text-sm font-extrabold text-navy mb-3">Submitted FNOL History ({claims.length})</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 text-[11px] uppercase text-slate-500">
-                <tr>
-                  <th className="py-2 pr-4">Insurer Ref</th>
-                  <th className="py-2 pr-4">Loss Type</th>
-                  <th className="py-2 pr-4">Description</th>
-                  <th className="py-2 pr-4 text-right">Est. Loss</th>
-                  <th className="py-2 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {claims.map((c) => (
-                  <tr key={c.id}>
-                    <td className="py-2.5 pr-4 font-mono font-bold text-navy">{c.insurer_ref}</td>
-                    <td className="py-2.5 pr-4 capitalize">{c.fnol.loss_type.replace(/_/g, " ")}</td>
-                    <td className="py-2.5 pr-4 text-slate-600">{c.fnol.description}</td>
-                    <td className="py-2.5 pr-4 text-right font-bold tabular-nums">
-                      ₹{(c.fnol.estimated_loss_inr ?? 0).toLocaleString("en-IN")}
-                    </td>
-                    <td className="py-2.5 text-right font-semibold text-emeraldbrand">{c.status}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+          <h3 className="text-sm font-extrabold text-navy">Submitted FNOL History & Insurer Timeline ({claims.length})</h3>
+          <div className="space-y-3">
+            {claims.map((c) => (
+              <div key={c.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="font-mono font-extrabold text-navy">{c.insurer_ref}</span> ·{" "}
+                    <span className="capitalize font-semibold">{c.fnol.loss_type.replace(/_/g, " ")}</span> ·{" "}
+                    <span className="font-bold tabular-nums">₹{(c.fnol.estimated_loss_inr ?? 0).toLocaleString("en-IN")}</span>
+                  </div>
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase text-emeraldbrand border border-slate-200">
+                    {c.status}
+                  </span>
+                </div>
+                <div className="text-slate-600">{c.fnol.description}</div>
+                {c.events && c.events.length > 0 && (
+                  <div className="space-y-1 border-t border-slate-200 pt-2">
+                    {c.events.map((ev) => (
+                      <div key={ev.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-[11px]">
+                        <span>
+                          <b className="uppercase text-navy">{ev.actor_role}</b> · <span className="font-mono">{ev.status}</span> — {ev.note}
+                          {ev.assessed_amount_inr != null && (
+                            <b className="text-emeraldbrand"> (₹{ev.assessed_amount_inr.toLocaleString("en-IN")})</b>
+                          )}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {c.status === "needs_info" && (
+                  <form
+                    className="flex gap-2 pt-1"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!replyText.trim()) return;
+                      await replyClaim(c.id, replyText);
+                      setReplyText("");
+                    }}
+                  >
+                    <input
+                      value={replyText}
+                      onChange={(e) => setReplyText(e.target.value)}
+                      placeholder="Reply to insurer info request…"
+                      className="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs"
+                    />
+                    <button type="submit" disabled={busy} className="rounded-xl bg-navy px-3 py-1.5 font-bold text-white">
+                      Send Reply
+                    </button>
+                  </form>
+                )}
+              </div>
+            ))}
           </div>
         </div>
       )}

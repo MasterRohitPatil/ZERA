@@ -1,10 +1,13 @@
-export type Lang = "en" | "hi";
+export type Lang = "en" | "hi" | "mr";
 export type StockBand = "low" | "mid" | "high";
+export type Role = "merchant" | "insurer" | "ops";
 
 export interface HealthInfo {
   ok: boolean;
   ai_mode: string;
   live_key_present: boolean;
+  providers?: { gemini: boolean; groq: boolean };
+  demo_auth_enabled?: boolean;
 }
 
 export interface Passport {
@@ -13,10 +16,16 @@ export interface Passport {
   version: number;
   shop_name: string;
   owner_name: string;
-  language: "hi" | "mr" | "en";
+  language: Lang;
+  shop_age_months?: number;
   stock_band: StockBand;
   device_id: string;
+  upi_id?: string;
+  seal_hash?: string;
+  seal_valid?: boolean;
   created_at: string;
+  access_token?: string;
+  role?: Role;
 }
 
 export interface Offer {
@@ -34,10 +43,37 @@ export interface Offer {
   notice: string;
 }
 
+export interface SeasonalTopUpOffer {
+  season: "diwali" | "monsoon";
+  id: string;
+  name: string;
+  daily_amount_inr: number;
+  cover_period_days: number;
+  total_premium_inr: number;
+  extra_sum_insured_inr: number;
+  message: string;
+}
+
 export interface OfferBundle {
   offer: Offer;
-  nudge: { season: string; message: string } | null;
+  nudge: SeasonalTopUpOffer | null;
   suppression: { dismissal_count: number; suppressed: boolean; note: string | null };
+}
+
+export interface TopUpRecord {
+  id: string;
+  merchant_id: string;
+  policy_id: string;
+  kind: string;
+  name: string;
+  daily_amount_inr: number;
+  cover_period_days: number;
+  total_premium_inr: number;
+  extra_sum_insured_inr: number;
+  status: string;
+  start_date: string;
+  end_date: string;
+  created_at: string;
 }
 
 export interface ConsentState {
@@ -57,6 +93,36 @@ export interface Policy {
   end_date: string;
   created_at: string;
   cancelled_at: string | null;
+  paused?: boolean;
+  missed_days?: number;
+  paid_inr?: number;
+}
+
+export interface DeductionRow {
+  id: string;
+  merchant_id: string;
+  policy_id: string;
+  day_date: string;
+  settlement_inr: number;
+  deducted_inr: number;
+  net_credit_inr: number;
+  paid_total_inr: number;
+  status: string;
+  note: string;
+  created_at: string;
+}
+
+export interface LedgerData {
+  simulated_mandate: boolean;
+  rules: {
+    min_settlement_for_deduction_inr?: number;
+    grace_missed_days?: number;
+    lapse_missed_days?: number;
+    allow_catchup?: boolean;
+  };
+  policy: Policy | null;
+  remaining_inr: number;
+  rows: DeductionRow[];
 }
 
 export interface ActivityBand {
@@ -76,6 +142,7 @@ export interface ClaimDraft {
     policy_id: string;
     sum_insured_inr: number;
     passport_version: number;
+    seal_short?: string;
   };
   fnol: {
     loss_type: string;
@@ -86,6 +153,16 @@ export interface ClaimDraft {
   };
   source: string;
   needs_review: boolean;
+}
+
+export interface ClaimEvent {
+  id: string;
+  claim_id: string;
+  actor_role: string;
+  status: string;
+  assessed_amount_inr: number | null;
+  note: string;
+  created_at: string;
 }
 
 export interface RestartTicket {
@@ -105,6 +182,19 @@ export interface RestartTicket {
   };
 }
 
+export interface BackupPaymentsData {
+  simulated: boolean;
+  total_inr: number;
+  count: number;
+  items: Array<{
+    id: string;
+    amount_inr: number;
+    payer_label: string;
+    spoken_text: string;
+    created_at: string;
+  }>;
+}
+
 export interface ClaimSubmitResult {
   claim_id: string;
   insurer_ref: string;
@@ -121,6 +211,16 @@ export interface ClaimRecord {
   status: string;
   insurer_ref: string;
   created_at: string;
+  events?: ClaimEvent[];
+  passport?: {
+    shop_name: string;
+    owner_name: string;
+    device_id: string;
+    stock_band: StockBand;
+    version: number;
+    seal_hash: string;
+    seal_valid: boolean;
+  };
 }
 
 export interface AuditRow {
@@ -129,6 +229,100 @@ export interface AuditRow {
   event: string;
   payload: Record<string, unknown>;
   created_at: string;
+  prev_hash?: string;
+  row_hash?: string;
+}
+
+export interface AuditVerifyResult {
+  valid: boolean;
+  checked_rows: number;
+  broken_at_id: number | null;
+  latest_hash: string;
+  reason: string;
+}
+
+export interface NotificationFeed {
+  unread_count: number;
+  items: Array<{
+    id: string;
+    kind: string;
+    title: string;
+    body: string;
+    is_read: boolean;
+    created_at: string;
+  }>;
+}
+
+export interface GrievancePortal {
+  name: string;
+  url: string;
+  note: string;
+}
+
+export interface GrievanceData {
+  items: Array<{
+    id: string;
+    category: string;
+    subject: string;
+    description: string;
+    status: string;
+    escalation_level: number;
+    resolution_note: string;
+    created_at: string;
+  }>;
+  external_portals: GrievancePortal[];
+}
+
+export interface PrivacyRequest {
+  id: string;
+  kind: string;
+  status: string;
+  note: string;
+  created_at: string;
+}
+
+export interface CertificateData {
+  passport: Passport;
+  seal_valid: boolean;
+  policy: Policy | null;
+  topups: TopUpRecord[];
+  insurer: string;
+  product: string;
+  disclaimer: string;
+}
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  text: string;
+  source?: string;
+  guardrail_triggered?: boolean;
+  suggested_route?: string | null;
+}
+
+export interface OpsPortfolio {
+  synthetic_baseline: boolean;
+  claims_float_held_by_paytm_inr: number;
+  live: {
+    merchants: number;
+    active_policies: number;
+    claims_filed: number;
+    claims_approved: number;
+    claims_declined: number;
+    open_grievances: number;
+    sahayak_guardrails_triggered: number;
+    simulated_deductions_inr: number;
+  };
+  synthetic_pilot_cohort: {
+    active_policies: number;
+    annualised_gwp_cr: number;
+    claims_filed: number;
+    claims_under_review: number;
+    claims_approved: number;
+    claims_declined: number;
+    estimated_loss_ratio_pct: number;
+    avg_claim_ack_minutes: number;
+  };
+  note: string;
 }
 
 export interface EconomicsData {
@@ -213,5 +407,8 @@ export interface PublicRules {
     min_shop_age_months: number;
     allowed_stock_bands: StockBand[];
     device_required: boolean;
+  };
+  grievance?: {
+    external_portals?: GrievancePortal[];
   };
 }

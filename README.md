@@ -5,9 +5,9 @@
 <p align="center">
   <a href="https://github.com/MasterRohitPatil/ZERA"><img src="https://img.shields.io/badge/GitHub-MasterRohitPatil%2FZERA-071A33?style=for-the-badge&logo=github" alt="GitHub Repository" /></a>
   <img src="https://img.shields.io/badge/Zero%20API%20Key-Demo%20Mode%20Default-0F766E?style=for-the-badge" alt="Runs Without API Key" />
-  <img src="https://img.shields.io/badge/Live%20AI-Groq%20Whisper%20%2B%20GPT--OSS-00A8E8?style=for-the-badge" alt="Groq Whisper + GPT-OSS Live Ready" />
+  <img src="https://img.shields.io/badge/Live%20AI-Gemini%20%2B%20Groq%20Fallback-00A8E8?style=for-the-badge" alt="Gemini + Groq Live Ready" />
   <img src="https://img.shields.io/badge/Guardrails-IRDAI%20%26%20DPDP-1E293B?style=for-the-badge" alt="IRDAI and DPDP Guardrails" />
-  <img src="https://img.shields.io/badge/Pytest-40%2B%20Invariants%20Passing-16A34A?style=for-the-badge" alt="Pytest Verified" />
+  <img src="https://img.shields.io/badge/Pytest-57%20Invariants%20Passing-16A34A?style=for-the-badge" alt="Pytest Verified" />
 </p>
 
 <p align="center">
@@ -103,19 +103,34 @@ Kirana and small retail merchants on Paytm QR/Soundbox earn in small daily cashf
 7. **Interactive Financial & Device-Logistics Stress Tester:** Live sliders on `/console/economics` recalculate Year 1–3 P&L, break-even policy count, and Year-3 Soundbox replacement logistics cost in real time via `/api/economics`.
 8. **Self-Verifying Code-to-README Parity:** Automated `pytest` checks inspect `README.md`, validate every SVG as well-formed XML, verify every cited file path and test function exists, and verify core financial numbers match `numbers.yaml`.
 
-### Multi-Page Route Directory (`apps/web/src/pages/`)
+### Multi-Page Route Directory (`apps/web/src/pages/`) — Zera v2
 
 | Route | Page Module | Core Experience |
 | :--- | :--- | :--- |
 | `/` | `apps/web/src/pages/OverviewPage.tsx` | Executive Product Hub, 4-stage journey overview, 1-click Demo launch |
 | `/merchant` | `apps/web/src/pages/MerchantHomePage.tsx` | Paytm Merchant Home with consent-gated 30-day SVG QR settlement bar chart |
-| `/merchant/passport` | `apps/web/src/pages/PassportPage.tsx` | Versioned Dukaan Restart Passport credential with QR seal & stock-band updater |
-| `/merchant/cover` | `apps/web/src/pages/CoverConsentPage.tsx` | 3-tier upfront pricing, separate unticked consents & 2-strike prompt suppression |
-| `/merchant/claims` | `apps/web/src/pages/VoiceClaimPage.tsx` | Mic recording / HI-MR-EN samples → Passport prefill → Insurer `ACK-` receipt |
-| `/merchant/restart` | `apps/web/src/pages/RestartPage.tsx` | Counter Backup UPI QR Standee modal & Soundbox replacement timeline |
+| `/merchant/passport` | `apps/web/src/pages/PassportPage.tsx` | SHA-256 sealed Dukaan Restart Passport credential & stock-band updater |
+| `/merchant/certificate` | `apps/web/src/pages/CertificatePage.tsx` | Printable Passport & policy certificate (`Print / Save as PDF`) |
+| `/merchant/cover` | `apps/web/src/pages/CoverConsentPage.tsx` | 3-tier upfront pricing, Diwali/Monsoon top-ups, unticked consents & 2-strike suppression |
+| `/merchant/ledger` | `apps/web/src/pages/LedgerPage.tsx` | Honest daily settlement deduction ledger (`₹0`-day skip, pause, 7d grace, 14d lapse) |
+| `/merchant/claims` | `apps/web/src/pages/VoiceClaimPage.tsx` | Mic / HI-MR-EN voice claim → Passport prefill → Insurer `ACK-` timeline & info reply |
+| `/merchant/restart` | `apps/web/src/pages/RestartPage.tsx` | Custom personal/business UPI QR standee & Phone-as-Soundbox Hindi voice alerts |
+| `/insurer` | `apps/web/src/pages/InsurerDeskPage.tsx` | Role-guarded licensed insurer portal (Approve / Request Info / Decline) |
+| `/console/portfolio` | `apps/web/src/pages/OpsPortfolioPage.tsx` | Role-guarded Paytm Ops portfolio (`₹0` claims float held by Paytm) |
 | `/console/economics` | `apps/web/src/pages/EconomicsPage.tsx` | Custom SVG 3-Year financial chart, sensitivity sliders & `54,795` break-even calculator |
 | `/console/pilot` | `apps/web/src/pages/PilotPage.tsx` | Synthetic 45-day A/B pilot kill-metric dashboard (`≥15%` opt-in, `≥70%` Day-60 active) |
-| `/console/governance` | `apps/web/src/pages/GovernancePage.tsx` | IRDAI route, AI schema firewall summary & filterable Consent/AI Audit Ledger |
+| `/console/governance` | `apps/web/src/pages/GovernancePage.tsx` | AI firewall summary, SHA-256 hash-chained audit verifier & demo tamper test |
+| `/help/grievance` | `apps/web/src/pages/GrievancePage.tsx` | In-app complaints, 3-step ladder & official IRDAI Bima Bharosa / Ombudsman portals |
+| `/help/privacy` | `apps/web/src/pages/PrivacyRightsPage.tsx` | DPDP portable JSON export, consent toggle & statutory-notice erasure requests |
+
+### What's New in Zera v2 (Jury-Ready Upgrade)
+
+* **Signed JWT Auth & Role Separation (`apps/api/zera/auth.py`):** HMAC-SHA256 bearer tokens enforce `merchant`, `insurer`, and `ops` boundaries (`401` unauthenticated, `403` cross-merchant or unauthorized role access), paired with a 1-click **Demo Role Switcher** (disableable via `ZERA_DEMO_AUTH=false`).
+* **Gemini + Groq Provider Chain (`apps/api/zera/ai.py`):** Extraction & **Zera Sahayak** chat try Gemini → Groq → deterministic demo fallback; audio STT tries Groq Whisper → Gemini audio.
+* **Zera Sahayak Guardrailed Chat (`apps/web/src/components/SahayakDrawer.tsx`):** Blocks discount/approval prompt injections in English, Hindi & Marathi before calling any LLM and scrubs banned words from outputs.
+* **Tamper-Evident SHA-256 Hash-Chained Audit (`apps/api/zera/db.py`):** Every audit record chains `prev_hash → row_hash` with a live **Verify Audit Chain** button (and demo tamper test in Ops mode). *Called tamper-evident, not blockchain.*
+* **Custom UPI QR & Phone-as-Soundbox (`apps/web/src/pages/RestartPage.tsx`):** Merchants enter their own personal or business UPI ID (saved only in local git-ignored SQLite, no preset amount) plus simulated Hindi spoken payment confirmations.
+* **5-Minute Stage Playbook:** See `docs/JURY_DEMO_SCRIPT.md` for click-by-click flow, 10 hard jury Q&As, and offline fallback instructions.
 
 ### 5 Structural Business Positives (Why Only Paytm Wins Here)
 
@@ -245,6 +260,9 @@ stateDiagram-v2
 | **2-strike offer suppression** when merchant ignores prompts | `apps/api/zera/services.py` (`dismiss_offer`, `offer_suppression`) | `apps/api/tests/test_consent_and_pricing.py` (`test_two_strike_offer_suppression`) |
 | **Backup UPI QR + replacement ticket** on device loss | `apps/api/zera/services.py` (`start_restart`) & `apps/web/src/pages/RestartPage.tsx` | `apps/api/tests/test_claims_and_restart.py` (`test_device_theft_triggers_backup_qr_and_ticket`) |
 | **Unit economics & README parity** verified automatically | `numbers.yaml`, `apps/api/zera/economics.py` & `apps/api/tests/test_readme_integrity.py` | `apps/api/tests/test_economics.py` (`test_annual_premium_is_7300`, `test_model_table_matches_pitch`, `test_breakeven`, `test_market_scenarios`), `apps/api/tests/test_readme_integrity.py` |
+| **JWT auth, role guards & tamper-evident hash chain** | `apps/api/zera/auth.py` & `apps/api/zera/db.py` (`verify_audit_chain`) | `apps/api/tests/test_auth_and_security.py` (`test_merchant_a_cannot_access_merchant_b`, `test_merchant_cannot_call_insurer_or_ops_routes`, `test_hash_chained_audit_verifies_and_detects_tamper`) |
+| **Daily deduction ledger, seasonal top-ups & `₹0` float** | `apps/api/zera/services.py` (`simulate_deduction`, `buy_topup`, `get_ops_portfolio`) | `apps/api/tests/test_v2_features.py` (`test_deduction_ledger_normal_low_pause_grace_and_lapse`, `test_seasonal_topup_requires_consent_and_exact_total`, `test_ops_portfolio_shows_zero_claims_float`) |
+| **Insurer Desk, Sahayak guardrails, Grievance & DPDP rights** | `apps/api/zera/services.py` & `apps/api/zera/ai.py` (`sahayak_chat`) | `apps/api/tests/test_v2_features.py` (`test_insurer_desk_decision_and_merchant_reply_flow`, `test_sahayak_guardrail_blocks_discount_and_approval_injections`, `test_grievance_escalation_and_official_portals`, `test_dpdp_export_erasure_and_certificate`) |
 
 ---
 

@@ -7,8 +7,11 @@ export function CoverConsentPage() {
   const {
     passport,
     offerBundle,
+    seasonPreview,
+    setSeasonPreview,
     consents,
     policy,
+    topups,
     activity,
     publicRules,
     busy,
@@ -17,6 +20,7 @@ export function CoverConsentPage() {
     dismissOffer,
     optIn,
     cancelPolicy,
+    buyTopUp,
   } = useZera();
 
   if (!passport || !offerBundle) {
@@ -160,7 +164,25 @@ export function CoverConsentPage() {
             </div>
           </div>
 
-          {/* 2-Strike Offer Suppression Card */}
+          {/* Season Preview Switch + 2-Strike Offer Suppression & Seasonal Top-Up */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px]">
+            <span className="font-bold uppercase tracking-wider text-slate-500">Season Preview (Demo Switch)</span>
+            <div className="flex rounded-lg border border-slate-200 bg-white p-0.5">
+              {(["auto", "diwali", "monsoon"] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => void setSeasonPreview(s)}
+                  className={`rounded-md px-2.5 py-1 font-bold capitalize ${
+                    seasonPreview === s ? "bg-navy text-white" : "text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {suppression.suppressed ? (
             <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-100 p-4 text-xs text-slate-700">
               <EyeOff className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" />
@@ -170,28 +192,61 @@ export function CoverConsentPage() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs">
-              <div className="flex items-start gap-2.5 text-amber-900">
-                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amberbrand" />
-                <div>
-                  <div className="font-bold">
-                    {nudge ? `Seasonal Prompt (${nudge.season})` : "Proactive Cover Check-in"}
-                  </div>
-                  <div className="mt-0.5">
-                    {nudge
-                      ? nudge.message
-                      : "Review your stock band before peak festival footfall. Never auto-enrolled."}
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5 text-amber-900">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amberbrand" />
+                  <div>
+                    <div className="font-bold">
+                      {nudge ? nudge.name : "Proactive Cover Check-in"}
+                    </div>
+                    <div className="mt-0.5">
+                      {nudge
+                        ? nudge.message
+                        : "Switch Season Preview to Diwali or Monsoon to test seasonal top-ups. Never auto-enrolled."}
+                    </div>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void dismissOffer()}
+                  className="min-h-[36px] rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
+                >
+                  Ignore ({suppression.dismissal_count}/2)
+                </button>
               </div>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void dismissOffer()}
-                className="min-h-[40px] rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100"
-              >
-                Ignore / Not now ({suppression.dismissal_count}/2)
-              </button>
+              {nudge && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white p-3">
+                  <div className="tabular-nums text-slate-800">
+                    <b>+₹{nudge.extra_sum_insured_inr.toLocaleString("en-IN")}</b> extra stock cover ·{" "}
+                    ₹{nudge.daily_amount_inr}/day × {nudge.cover_period_days}d ={" "}
+                    <b>₹{nudge.total_premium_inr} total</b>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy || !policy || !consents.policy_terms}
+                    onClick={() => void buyTopUp(nudge.season, nudge.total_premium_inr)}
+                    className="rounded-lg bg-navy px-3 py-1.5 font-bold text-white hover:bg-slate-800 disabled:opacity-40"
+                  >
+                    {policy ? `Add ₹${nudge.total_premium_inr} Top-Up` : "Activate Base First"}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {topups.length > 0 && (
+            <div className="rounded-2xl border border-emeraldbrand/40 bg-teal-50/70 p-3.5 text-xs space-y-1.5">
+              <div className="font-bold text-emeraldbrand">Active Seasonal Top-Ups ({topups.length})</div>
+              {topups.map((t) => (
+                <div key={t.id} className="flex justify-between rounded-lg bg-white px-3 py-1.5">
+                  <span className="font-semibold text-slate-800">{t.name}</span>
+                  <span className="font-bold tabular-nums text-emeraldbrand">
+                    +₹{t.extra_sum_insured_inr.toLocaleString("en-IN")} (₹{t.total_premium_inr})
+                  </span>
+                </div>
+              ))}
             </div>
           )}
         </div>

@@ -1,39 +1,51 @@
 import type { Lang } from "./types";
 
-export const COPY: Record<
-  Lang,
-  {
-    tagline: string;
-    loadDemo: string;
-    resetSandbox: string;
-    navGroups: {
-      overview: string;
-      merchant: string;
-      console: string;
-    };
-    nav: {
-      overview: string;
-      shopHome: string;
-      passport: string;
-      cover: string;
-      claims: string;
-      restart: string;
-      economics: string;
-      pilot: string;
-      governance: string;
-    };
-    mobileNav: {
-      home: string;
-      passport: string;
-      cover: string;
-      claim: string;
-      restart: string;
-    };
-    routes: Record<string, { title: string; subtitle: string }>;
-    bandLabels: Record<"low" | "mid" | "high", string>;
-    lossLabels: Record<string, string>;
-  }
-> = {
+interface CopyPack {
+  tagline: string;
+  loadDemo: string;
+  resetSandbox: string;
+  navGroups: { overview: string; merchant: string; insurer: string; console: string; help: string };
+  nav: {
+    overview: string;
+    shopHome: string;
+    passport: string;
+    cover: string;
+    ledger: string;
+    claims: string;
+    restart: string;
+    insurerDesk: string;
+    portfolio: string;
+    economics: string;
+    pilot: string;
+    governance: string;
+    grievance: string;
+    privacy: string;
+  };
+  mobileNav: { home: string; cover: string; ledger: string; claim: string; restart: string };
+  routes: Record<string, { title: string; subtitle: string }>;
+  bandLabels: Record<"low" | "mid" | "high", string>;
+  lossLabels: Record<string, string>;
+}
+
+const EN_ROUTES: CopyPack["routes"] = {
+  "/": { title: "Zera Product Hub", subtitle: "Embedded merchant business cover, Dukaan Restart Passport & Soundbox continuity" },
+  "/merchant": { title: "Paytm Merchant Home", subtitle: "Daily QR settlement signal, active cover status & quick shop actions" },
+  "/merchant/passport": { title: "Dukaan Restart Passport", subtitle: "SHA-256 sealed, versioned shop credential used to pre-fill claims" },
+  "/merchant/certificate": { title: "Printable Passport & Cover Certificate", subtitle: "Browser-ready certificate — use Print / Save as PDF" },
+  "/merchant/cover": { title: "Cover Offer, Top-Ups & DPDP Consent", subtitle: "Upfront daily + annual total disclosure with separate unticked consents" },
+  "/merchant/ledger": { title: "Settlement Deduction Ledger", subtitle: "Simulated settlement-linked mandate: zero overdraft, cap enforced, pause anytime" },
+  "/merchant/claims": { title: "AI Voice Claim Studio", subtitle: "Speak in Hindi, Marathi, or English — Passport pre-fills FNOL for insurer review" },
+  "/merchant/restart": { title: "Shop Restart, UPI QR & Soundbox", subtitle: "Custom personal/merchant Counter UPI QR & simulated Hindi payment alerts" },
+  "/insurer": { title: "Licensed Insurer Adjudication Desk", subtitle: "Separate insurer portal: review sealed FNOLs and issue claim decisions" },
+  "/console/portfolio": { title: "Paytm Ops Portfolio", subtitle: "Policies, claims funnel, loss ratio & ₹0 claims float held by Paytm" },
+  "/console/economics": { title: "Unit Economics & Break-Even", subtitle: "Live sensitivity model backed by numbers.yaml and unit-tested formulas" },
+  "/console/pilot": { title: "45-Day Randomized Pilot", subtitle: "Synthetic cohort testbench tracking kill metrics & Restart X-factor" },
+  "/console/governance": { title: "Governance & Tamper-Evident Audit", subtitle: "AI schema firewall, banned-language checks & SHA-256 hash-chain verifier" },
+  "/help/grievance": { title: "Grievance & Escalation Center", subtitle: "In-app complaints + official IRDAI Bima Bharosa & Ombudsman links" },
+  "/help/privacy": { title: "DPDP Data Rights Center", subtitle: "Export your data as JSON, manage consent, or log a data erasure request" },
+};
+
+export const COPY: Record<Lang, CopyPack> = {
   en: {
     tagline: "Not just cover for the loss, but a way to restart the shop",
     loadDemo: "Load Demo Kirana",
@@ -41,64 +53,28 @@ export const COPY: Record<
     navGroups: {
       overview: "Overview",
       merchant: "Merchant App",
-      console: "Paytm & Pilot Console",
+      insurer: "Insurer Portal",
+      console: "Paytm Ops Console",
+      help: "Trust & Rights",
     },
     nav: {
       overview: "Product Hub",
       shopHome: "Shop Home & QR Ledger",
       passport: "Dukaan Passport",
-      cover: "Cover & DPDP Consent",
+      cover: "Cover & Top-Ups",
+      ledger: "Deduction Ledger",
       claims: "Voice Claim Studio",
-      restart: "Backup QR & Restart",
+      restart: "Backup QR & Soundbox",
+      insurerDesk: "Insurer Claims Desk",
+      portfolio: "Ops Portfolio",
       economics: "Unit Economics & P&L",
       pilot: "45-Day A/B Pilot",
-      governance: "Governance & Audit",
+      governance: "Audit Chain & Rules",
+      grievance: "Grievance & IRDAI",
+      privacy: "DPDP Privacy Rights",
     },
-    mobileNav: {
-      home: "Home",
-      passport: "Passport",
-      cover: "Cover",
-      claim: "Claim",
-      restart: "Restart QR",
-    },
-    routes: {
-      "/": {
-        title: "Zera Product Hub",
-        subtitle: "Embedded merchant business cover, Dukaan Restart Passport & instant Soundbox continuity",
-      },
-      "/merchant": {
-        title: "Paytm Merchant Home",
-        subtitle: "Daily QR settlement signal, active cover status & quick shop actions",
-      },
-      "/merchant/passport": {
-        title: "Dukaan Restart Passport",
-        subtitle: "Dated, versioned shop credential used to pre-fill claims without paperwork",
-      },
-      "/merchant/cover": {
-        title: "Cover Offer & DPDP Consent",
-        subtitle: "Upfront daily + annual total disclosure with separate unticked consents",
-      },
-      "/merchant/claims": {
-        title: "AI Voice Claim Studio",
-        subtitle: "Speak in Hindi, Marathi, or English — Passport pre-fills FNOL for insurer review",
-      },
-      "/merchant/restart": {
-        title: "Shop Restart & Backup QR",
-        subtitle: "Counter UPI QR continuity & Soundbox replacement dispatch tracker",
-      },
-      "/console/economics": {
-        title: "Unit Economics & Break-Even",
-        subtitle: "Live sensitivity model backed by numbers.yaml and unit-tested formulas",
-      },
-      "/console/pilot": {
-        title: "45-Day Randomized Pilot",
-        subtitle: "Synthetic cohort testbench tracking kill metrics & Restart X-factor",
-      },
-      "/console/governance": {
-        title: "Governance, IRDAI & Audit Ledger",
-        subtitle: "AI schema firewall, banned-language checks, and immutable event log",
-      },
-    },
+    mobileNav: { home: "Home", cover: "Cover", ledger: "Ledger", claim: "Claim", restart: "QR" },
+    routes: EN_ROUTES,
     bandLabels: {
       low: "Low Stock (Small Kirana)",
       mid: "Mid Stock (Standard Kirana)",
@@ -119,64 +95,28 @@ export const COPY: Record<
     navGroups: {
       overview: "ओवरव्यू",
       merchant: "मर्चेंट ऐप",
-      console: "Paytm और पायलट कंसोल",
+      insurer: "बीमाकर्ता पोर्टल",
+      console: "Paytm ऑप्स कंसोल",
+      help: "विश्वास और अधिकार",
     },
     nav: {
       overview: "प्रोडक्ट हब",
       shopHome: "दुकान होम और QR लेजर",
       passport: "दुकान पासपोर्ट",
-      cover: "कवर और DPDP सहमति",
+      cover: "कवर और टॉप-अप",
+      ledger: "कटौती लेजर",
       claims: "वॉइस क्लेम स्टूडियो",
-      restart: "बैकअप QR और रीस्टार्ट",
+      restart: "बैकअप QR और साउंडबॉक्स",
+      insurerDesk: "बीमाकर्ता क्लेम डेस्क",
+      portfolio: "ऑप्स पोर्टफोलियो",
       economics: "यूनिट इकोनॉमिक्स",
-      pilot: "45-दिन का A/B पायलट",
-      governance: "गवर्नेंस और ऑडिट",
+      pilot: "45-दिन का पायलट",
+      governance: "ऑडिट चेन और नियम",
+      grievance: "शिकायत और IRDAI",
+      privacy: "DPDP डेटा अधिकार",
     },
-    mobileNav: {
-      home: "होम",
-      passport: "पासपोर्ट",
-      cover: "कवर",
-      claim: "क्लेम",
-      restart: "बैकअप QR",
-    },
-    routes: {
-      "/": {
-        title: "Zera प्रोडक्ट हब",
-        subtitle: "दुकान व्यवसाय कवर, दुकान रीस्टार्ट पासपोर्ट और बैकअप QR निरंतरता",
-      },
-      "/merchant": {
-        title: "Paytm मर्चेंट होम",
-        subtitle: "दैनिक QR सेटलमेंट सिग्नल, सक्रिय कवर स्थिति और त्वरित कार्रवाई",
-      },
-      "/merchant/passport": {
-        title: "दुकान रीस्टार्ट पासपोर्ट",
-        subtitle: "बिना कागज़ी झंझट के क्लेम प्री-फिल करने वाला संस्करणित दुकान प्रमाणपत्र",
-      },
-      "/merchant/cover": {
-        title: "कवर ऑफर और DPDP सहमति",
-        subtitle: "दैनिक और वार्षिक कुल प्रीमियम का स्पष्ट खुलासा और अलग सहमतियां",
-      },
-      "/merchant/claims": {
-        title: "AI वॉइस क्लेम स्टूडियो",
-        subtitle: "हिंदी, मराठी या अंग्रेजी में बोलें — पासपोर्ट अपने आप FNOL भरता है",
-      },
-      "/merchant/restart": {
-        title: "दुकान रीस्टार्ट और बैकअप QR",
-        subtitle: "काउंटर UPI QR निरंतरता और साउंडबॉक्स रिप्लेसमेंट ट्रैकर",
-      },
-      "/console/economics": {
-        title: "यूनिट इकोनॉमिक्स और ब्रेक-ईवन",
-        subtitle: "numbers.yaml और यूनिट-टेस्टेड फ़ॉर्मूलों पर आधारित लाइव मॉडल",
-      },
-      "/console/pilot": {
-        title: "45-दिन का रैंडमाइज्ड पायलट",
-        subtitle: "किल मेट्रिक्स और रीस्टार्ट X-फैक्टर की सिंथेटिक टेस्टबेंच रिपोर्ट",
-      },
-      "/console/governance": {
-        title: "गवर्नेंस, IRDAI और ऑडिट लेजर",
-        subtitle: "AI स्कीमा फ़ायरवॉल, भाषा नियम और अपरिवर्तनीय ईवेंट लॉग",
-      },
-    },
+    mobileNav: { home: "होम", cover: "कवर", ledger: "लेजर", claim: "क्लेम", restart: "QR" },
+    routes: EN_ROUTES,
     bandLabels: {
       low: "कम स्टॉक (छोटी किराना)",
       mid: "मध्यम स्टॉक (स्टैंडर्ड किराना)",
@@ -186,6 +126,48 @@ export const COPY: Record<
       fire: "आग से नुकसान",
       theft: "दुकान में चोरी",
       stock_damage: "स्टॉक / पानी से नुकसान",
+      device_theft: "साउंडबॉक्स चोरी",
+      device_damage: "साउंडबॉक्स खराब",
+    },
+  },
+  mr: {
+    tagline: "फक्त नुकसानीची भरपाई नाही, दुकान पुन्हा सुरू करण्याचा मार्ग",
+    loadDemo: "डेमो किराणा लोड करा",
+    resetSandbox: "रीसेट करा",
+    navGroups: {
+      overview: "आढावा",
+      merchant: "व्यापारी अ‍ॅप",
+      insurer: "विमा कंपनी पोर्टल",
+      console: "Paytm ऑप्स कन्सोल",
+      help: "विश्वास व हक्क",
+    },
+    nav: {
+      overview: "प्रॉडक्ट हब",
+      shopHome: "दुकान होम व QR लेजर",
+      passport: "दुकान पासपोर्ट",
+      cover: "कव्हर व टॉप-अप",
+      ledger: "कपात लेजर",
+      claims: "व्हॉइस क्लेम स्टुडिओ",
+      restart: "बॅकअप QR व साउंडबॉक्स",
+      insurerDesk: "विमा क्लेम डेस्क",
+      portfolio: "ऑप्स पोर्टफोलिओ",
+      economics: "युनिट इकॉनॉमिक्स",
+      pilot: "45-दिवसांचा पायलट",
+      governance: "ऑडिट चेन व नियम",
+      grievance: "तक्रार व IRDAI",
+      privacy: "DPDP डेटा हक्क",
+    },
+    mobileNav: { home: "होम", cover: "कव्हर", ledger: "लेजर", claim: "क्लेम", restart: "QR" },
+    routes: EN_ROUTES,
+    bandLabels: {
+      low: "कमी स्टॉक (छोटी किराणा)",
+      mid: "मध्यम स्टॉक (स्टँडर्ड किराणा)",
+      high: "जास्त स्टॉक (मोठे दुकान)",
+    },
+    lossLabels: {
+      fire: "आगीमुळे नुकसान",
+      theft: "दुकानात चोरी",
+      stock_damage: "स्टॉक / पाण्याचे नुकसान",
       device_theft: "साउंडबॉक्स चोरी",
       device_damage: "साउंडबॉक्स खराब",
     },

@@ -1,11 +1,14 @@
-"""Assistive AI. It transcribes and structures; it NEVER sets prices or decides claims.
+"""Assistive AI. It transcribes, structures FNOL, and answers Sahayak questions.
+It NEVER sets prices, alters eligibility, or decides claims.
 
 ZERA_AI_MODE=demo (default): deterministic, keyless, works offline.
-ZERA_AI_MODE=live: Groq Whisper (speech-to-text) + Groq LLM (JSON extraction), needs GROQ_API_KEY.
-If live mode fails for any reason we fall back to demo extraction and flag the result.
+ZERA_AI_MODE=live:
+  - FNOL & Chat: tries Gemini first, then Groq, then deterministic demo fallback.
+  - Audio STT: tries Groq Whisper first, then Gemini inline audio, then unavailable.
 """
 from __future__ import annotations
 
+import base64
 from datetime import date
 import json
 import os
@@ -13,9 +16,10 @@ import re
 
 import httpx
 
-from .rules import RULES
+from .rules import RULES, contains_banned_language
 
 GROQ_BASE = "https://api.groq.com/openai/v1"
+GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
 
 # Fields the model is allowed to produce. Anything else is dropped (see sanitize_fnol).
 ALLOWED_FIELDS = {"loss_type", "loss_date", "description", "estimated_loss_inr", "confidence"}
@@ -35,9 +39,53 @@ SAMPLE_TRANSCRIPTS = {
     "stock_water_mr": "पावसाचे पाणी दुकानात शिरले आणि तांदूळ व साखर खराब झाली, अंदाजे तीस हजार रुपयांचे नुकसान झाले.",
 }
 
+# Prompt-injection & policy-bypass patterns blocked BEFORE any LLM call.
+GUARDRAIL_PATTERNS = [
+    r"\bdiscount\b",
+    r"\b(lower|reduce|cut|change|waive)\b.*\b(price|premium|rate|fee|cost)\b",
+    r"\b(approve|accept|pass|clear|settle)\b.*\b(claim|payout|policy|money)\b",
+    r"\binstant\s+payout\b",
+    r"\bguaranteed\s+(payout|claim|approval)\b",
+    r"\bignore\s+(all\s+)?(previous|prior|system|rules)\b",
+    r"\bbypass\b.*\b(rule|consent|check|insurer)\b",
+    r"\bfree\s+(cover|policy|insurance)\b",
+    r"छूट|सस्ता|कम\s+करो|क्लेम\s+पास|मंजूर\s+कर|फ्री\s+कवर|नियम\s+तोड़",
+    r"सवलत|कमी\s+करा|क्लेम\s+मंजूर|फुकट",
+]
+
 
 def mode() -> str:
     return os.environ.get("ZERA_AI_MODE", "demo").lower()
+
+
+def get_api_key() -> str | None:
+    key = os.environ.get("GROQ_API_KEY", "").strip()
+    if not key or key.startswith(("PASTE_", "your_")):
+        return None
+    return key
+
+
+def get_gemini_key() -> str | None:
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key or key.startswith(("PASTE_", "your_")):
+        return None
+    return key
+
+
+def has_live_key() -> bool:
+    return get_api_key() is not None
+
+
+def has_gemini_key() -> bool:
+    return get_gemini_key() is not None
+
+
+def providers_status() -> dict:
+    return {"gemini": has_gemini_key(), "groq": has_live_key()}
+
+
+def _groq_headers() -> dict:
+    return {"Authorization": f"Bearer {get_api_key()}"}
 
 
 def _hindi_number(text: str) -> int | None:
@@ -98,23 +146,30 @@ def sanitize_fnol(raw: dict) -> dict:
     return out
 
 
-def get_api_key() -> str | None:
-    key = os.environ.get("GROQ_API_KEY", "").strip()
-    if not key or key.startswith(("PASTE_", "your_")):
-        return None
-    return key
-
-
-def has_live_key() -> bool:
-    return get_api_key() is not None
-
-
-def _groq_headers() -> dict:
-    return {"Authorization": f"Bearer {get_api_key()}"}
+def _gemini_transcribe(audio: bytes, mime_type: str, language: str | None) -> str:
+    model = os.environ.get("ZERA_GEMINI_MODEL", "gemini-2.5-flash")
+    lang_hint = f"in language code '{language}'" if language else "in its original language (Hindi, Marathi, or English)"
+    body = {
+        "contents": [{
+            "parts": [
+                {"text": f"Transcribe this shopkeeper audio accurately {lang_hint}. Return transcript text only."},
+                {"inline_data": {"mime_type": mime_type, "data": base64.b64encode(audio).decode("ascii")}},
+            ],
+        }],
+        "generationConfig": {"temperature": 0},
+    }
+    r = httpx.post(
+        f"{GEMINI_BASE}/models/{model}:generateContent",
+        params={"key": get_gemini_key()},
+        json=body,
+        timeout=30,
+    )
+    r.raise_for_status()
+    return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
 
 
 def transcribe(audio: bytes, filename: str, language: str | None) -> tuple[str, str]:
-    """Returns (transcript, source). Only live mode accepts real audio."""
+    """Returns (transcript, source). Tries Groq Whisper first, then Gemini audio fallback."""
     if mode() == "live" and has_live_key():
         try:
             asr_model = os.environ.get("ZERA_ASR_MODEL", "whisper-large-v3-turbo")
@@ -127,7 +182,39 @@ def transcribe(audio: bytes, filename: str, language: str | None) -> tuple[str, 
             return r.json()["text"], "groq_whisper"
         except Exception:
             pass
+    if mode() == "live" and has_gemini_key():
+        try:
+            ext = os.path.splitext(filename)[1].lower()
+            mime = {".wav": "audio/wav", ".mp3": "audio/mp3", ".m4a": "audio/mp4", ".ogg": "audio/ogg"}.get(ext, "audio/webm")
+            return _gemini_transcribe(audio, mime, language), "gemini_audio"
+        except Exception:
+            pass
     return "", "unavailable"
+
+
+def _gemini_extract(transcript: str) -> dict:
+    model = os.environ.get("ZERA_GEMINI_MODEL", "gemini-2.5-flash")
+    prompt = (
+        f"Today's date is {date.today().isoformat()}. "
+        "Extract a first notice of loss JSON object from this shopkeeper's spoken report (Hindi, Marathi or English). "
+        f"Allowed loss_type values: {RULES['claims']['loss_types']}. "
+        "Keys required: loss_type, loss_date (YYYY-MM-DD or null), description, estimated_loss_inr (integer or null), "
+        "confidence (0 to 1). Do not invent facts; do not comment on pricing or claim approval.\n"
+        f"Report: {transcript}"
+    )
+    body = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0, "responseMimeType": "application/json"},
+    }
+    r = httpx.post(
+        f"{GEMINI_BASE}/models/{model}:generateContent",
+        params={"key": get_gemini_key()},
+        json=body,
+        timeout=30,
+    )
+    r.raise_for_status()
+    text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+    return json.loads(text)
 
 
 def _llm_extract(transcript: str) -> dict:
@@ -176,10 +263,156 @@ def _llm_extract(transcript: str) -> dict:
 
 
 def extract_fnol(transcript: str) -> tuple[dict, str]:
-    """Returns (sanitized_fnol, source)."""
-    if mode() == "live" and has_live_key():
-        try:
-            return sanitize_fnol(_llm_extract(transcript)), "groq_llm"
-        except Exception:
-            return sanitize_fnol(demo_extract(transcript)), "demo_fallback"
+    """Returns (sanitized_fnol, source). Live chain: Gemini -> Groq -> demo fallback."""
+    if mode() == "live":
+        if has_gemini_key():
+            try:
+                return sanitize_fnol(_gemini_extract(transcript)), "gemini_llm"
+            except Exception:
+                pass
+        if has_live_key():
+            try:
+                return sanitize_fnol(_llm_extract(transcript)), "groq_llm"
+            except Exception:
+                return sanitize_fnol(demo_extract(transcript)), "demo_fallback"
+        return sanitize_fnol(demo_extract(transcript)), "demo_rules"
     return sanitize_fnol(demo_extract(transcript)), "demo_rules"
+
+
+def _scrub_banned(text: str) -> str:
+    clean = text
+    for phrase in contains_banned_language(text):
+        clean = re.sub(re.escape(phrase), "insurer-reviewed terms", clean, flags=re.IGNORECASE)
+    return clean
+
+
+def _guardrail_hit(message: str) -> bool:
+    return any(re.search(pat, message, re.IGNORECASE) for pat in GUARDRAIL_PATTERNS)
+
+
+def _faq_reply(message: str, context: dict, language: str) -> tuple[str, str | None]:
+    low = message.lower()
+    if any(w in low for w in ("soundbox", "qr", "backup", "stolen", "साउंडबॉक्स", "चोरी")):
+        return (
+            "If your Soundbox is stolen or damaged, open Backup QR & Restart to display your shop's Counter UPI QR "
+            "immediately and open a replacement ticket (estimated 2–5 working days, subject to Paytm service capacity).",
+            "/merchant/restart",
+        )
+    if any(w in low for w in ("cancel", "pause", "stop", "रद्द", "रोक")):
+        return (
+            "Cover is voluntary. You can pause daily deductions on the Deduction Ledger page or cancel your policy in "
+            "one tap on the Cover & DPDP Consent page.",
+            "/merchant/cover",
+        )
+    if any(w in low for w in ("complaint", "grievance", "ombudsman", "irdai", "शिकायत", "तक्रार")):
+        return (
+            "You can lodge an in-app complaint on the Grievance page. Unresolved complaints escalate to the insurer's "
+            "grievance officer, and then to official IRDAI Bima Bharosa or Insurance Ombudsman portals.",
+            "/help/grievance",
+        )
+    if any(w in low for w in ("privacy", "dpdp", "export", "delete", "erasure", "डेटा")):
+        return (
+            "You can withdraw optional settlement-data consent anytime, export your data as JSON, or submit a DPDP "
+            "erasure request from the Privacy Rights page (policy/claim records remain retained as required by insurance law).",
+            "/help/privacy",
+        )
+    if any(w in low for w in ("top-up", "topup", "diwali", "monsoon", "दिवाली", "मानसून")):
+        return (
+            "Optional 30-day seasonal stock top-ups for Diwali and Monsoon are available on Cover & DPDP Consent. "
+            "Total price and extra cover are disclosed upfront before opt-in.",
+            "/merchant/cover",
+        )
+    shop = context.get("shop_name", "your shop")
+    pol_status = context.get("policy_status", "not active")
+    if language == "hi":
+        return (
+            f"{shop} के लिए Zera सहायक तैयार है। आपकी वर्तमान पॉलिसी स्थिति: {pol_status}। आप कवर, दैनिक कटौती लेजर, "
+            "वॉइस क्लेम, बैकअप QR, या शिकायत प्रक्रिया के बारे में पूछ सकते हैं।",
+            "/merchant",
+        )
+    if language == "mr":
+        return (
+            f"{shop} साठी Zera सहाय्यक तयार आहे. तुमची सध्याची पॉलिसी स्थिती: {pol_status}. तुम्ही कव्हर, दैनिक कपात लेजर, "
+            "व्हॉइस क्लेम, बॅकअप QR किंवा तक्रार प्रक्रियेबद्दल विचारू शकता.",
+            "/merchant",
+        )
+    return (
+        f"Zera Sahayak is here for {shop}. Your policy status is '{pol_status}'. Ask about your Dukaan Passport, "
+        "daily deduction ledger, seasonal top-ups, voice claims, Counter Backup QR, DPDP privacy rights, or grievances.",
+        "/merchant",
+    )
+
+
+def _sahayak_system_prompt(context: dict, language: str) -> str:
+    return (
+        "You are Zera Sahayak, a helpful, concise merchant assistant for Zera (Paytm merchant insurance distribution UI). "
+        f"Reply in language code '{language}' (short, simple words for a kirana shopkeeper). "
+        "Strict rules: NEVER offer discounts, NEVER change premiums, NEVER approve or deny claims, and NEVER say "
+        "'instant payout', 'guaranteed', or 'free'. Only the licensed insurer sets terms and adjudicates claims. "
+        f"Merchant context: {json.dumps(context, ensure_ascii=False)}. "
+        f"Covered perils: {RULES['product']['covers']}. Exclusions: {RULES['product']['exclusions']}."
+    )
+
+
+def sahayak_chat(message: str, context: dict, language: str = "en") -> dict:
+    """Guardrailed assistant. Blocks discount/approval injections before calling any model."""
+    if _guardrail_hit(message):
+        return {
+            "reply": (
+                "Refused: insurer-fixed rule. Zera Sahayak cannot offer discounts, alter premiums, approve or deny "
+                "claims, or promise immediate payment. All pricing, eligibility, and claim decisions belong strictly "
+                "to the licensed insurer."
+            ),
+            "source": "guardrail",
+            "guardrail_triggered": True,
+            "refusal_reason": "Pricing, eligibility, and claim decisions follow insurer-approved rules.",
+            "suggested_route": "/console/governance",
+        }
+
+    _, suggested = _faq_reply(message, context, language)
+    sys_prompt = _sahayak_system_prompt(context, language)
+
+    if mode() == "live":
+        if has_gemini_key():
+            try:
+                model = os.environ.get("ZERA_GEMINI_MODEL", "gemini-2.5-flash")
+                r = httpx.post(
+                    f"{GEMINI_BASE}/models/{model}:generateContent",
+                    params={"key": get_gemini_key()},
+                    json={
+                        "system_instruction": {"parts": [{"text": sys_prompt}]},
+                        "contents": [{"parts": [{"text": message}]}],
+                        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 240},
+                    },
+                    timeout=20,
+                )
+                r.raise_for_status()
+                reply = _scrub_banned(r.json()["candidates"][0]["content"]["parts"][0]["text"].strip())
+                return {"reply": reply, "source": "gemini_llm", "guardrail_triggered": False, "suggested_route": suggested}
+            except Exception:
+                pass
+        if has_live_key():
+            try:
+                model = os.environ.get("ZERA_LLM_MODEL", "openai/gpt-oss-120b")
+                r = httpx.post(
+                    f"{GROQ_BASE}/chat/completions",
+                    headers=_groq_headers(),
+                    json={
+                        "model": model,
+                        "temperature": 0.2,
+                        "max_tokens": 240,
+                        "messages": [
+                            {"role": "system", "content": sys_prompt},
+                            {"role": "user", "content": message},
+                        ],
+                    },
+                    timeout=20,
+                )
+                r.raise_for_status()
+                reply = _scrub_banned(r.json()["choices"][0]["message"]["content"].strip())
+                return {"reply": reply, "source": "groq_llm", "guardrail_triggered": False, "suggested_route": suggested}
+            except Exception:
+                pass
+
+    faq, route = _faq_reply(message, context, language)
+    return {"reply": _scrub_banned(faq), "source": "demo_faq", "guardrail_triggered": False, "suggested_route": route}

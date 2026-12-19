@@ -30,3 +30,31 @@ disclosures:
   never_say: ["instant payout", "guaranteed", "free"]
 nudges:
   max_ignored_offers_before_suppression: 2
+deductions:
+  min_settlement_for_deduction_inr: 200
+  grace_missed_days: 7
+  lapse_missed_days: 14
+  allow_catchup: false
+seasonal_topups:
+  diwali:
+    id: "diwali_stock_boost"
+    name: "Diwali Festival Stock Top-Up (mock)"
+    daily_amount_inr: 10
+    cover_period_days: 30
+    extra_sum_insured_inr: 50000
+    message: "Festival inventory peaks during Diwali. Optional 30-day stock top-up available (₹300 total)."
+  monsoon:
+    id: "monsoon_water_boost"
+    name: "Monsoon Stock Protection Top-Up (mock)"
+    daily_amount_inr: 10
+    cover_period_days: 30
+    extra_sum_insured_inr: 40000
+    message: "Monsoon water damage rises in tier-2 markets. Optional 30-day top-up available (₹300 total)."
+grievance:
+  external_portals:
+    - name: "IRDAI Bima Bharosa Grievance Portal"
+      url: "https://bimabharosa.irdai.gov.in"
+      note: "Official IRDAI portal to register and track policyholder complaints."
+    - name: "Council for Insurance Ombudsmen"
+      url: "https://www.cioins.co.in"
+      note: "Official secondary escalation portal per IRDAI guidelines if unresolved by the insurer."
