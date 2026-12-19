@@ -84,6 +84,15 @@ def providers_status() -> dict:
     return {"gemini": has_gemini_key(), "groq": has_live_key()}
 
 
+def primary_provider() -> str:
+    if mode() == "live":
+        if has_gemini_key():
+            return "gemini"
+        if has_live_key():
+            return "groq"
+    return "demo"
+
+
 def _groq_headers() -> dict:
     return {"Authorization": f"Bearer {get_api_key()}"}
 
@@ -146,8 +155,13 @@ def sanitize_fnol(raw: dict) -> dict:
     return out
 
 
+def _gemini_models() -> list[str]:
+    primary = os.environ.get("ZERA_GEMINI_MODEL", "gemini-3.5-flash-lite")
+    fallback = "gemini-3-flash-preview"
+    return [primary] if primary == fallback else [primary, fallback]
+
+
 def _gemini_transcribe(audio: bytes, mime_type: str, language: str | None) -> str:
-    model = os.environ.get("ZERA_GEMINI_MODEL", "gemini-2.5-flash")
     lang_hint = f"in language code '{language}'" if language else "in its original language (Hindi, Marathi, or English)"
     body = {
         "contents": [{
@@ -158,14 +172,21 @@ def _gemini_transcribe(audio: bytes, mime_type: str, language: str | None) -> st
         }],
         "generationConfig": {"temperature": 0},
     }
-    r = httpx.post(
-        f"{GEMINI_BASE}/models/{model}:generateContent",
-        params={"key": get_gemini_key()},
-        json=body,
-        timeout=30,
-    )
-    r.raise_for_status()
-    return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+    last_exc: Exception | None = None
+    for model in _gemini_models():
+        try:
+            r = httpx.post(
+                f"{GEMINI_BASE}/models/{model}:generateContent",
+                params={"key": get_gemini_key()},
+                json=body,
+                timeout=30,
+            )
+            r.raise_for_status()
+            return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        except Exception as exc:
+            last_exc = exc
+    assert last_exc is not None
+    raise last_exc
 
 
 def transcribe(audio: bytes, filename: str, language: str | None) -> tuple[str, str]:
@@ -193,7 +214,6 @@ def transcribe(audio: bytes, filename: str, language: str | None) -> tuple[str, 
 
 
 def _gemini_extract(transcript: str) -> dict:
-    model = os.environ.get("ZERA_GEMINI_MODEL", "gemini-2.5-flash")
     prompt = (
         f"Today's date is {date.today().isoformat()}. "
         "Extract a first notice of loss JSON object from this shopkeeper's spoken report (Hindi, Marathi or English). "
@@ -206,15 +226,22 @@ def _gemini_extract(transcript: str) -> dict:
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0, "responseMimeType": "application/json"},
     }
-    r = httpx.post(
-        f"{GEMINI_BASE}/models/{model}:generateContent",
-        params={"key": get_gemini_key()},
-        json=body,
-        timeout=30,
-    )
-    r.raise_for_status()
-    text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-    return json.loads(text)
+    last_exc: Exception | None = None
+    for model in _gemini_models():
+        try:
+            r = httpx.post(
+                f"{GEMINI_BASE}/models/{model}:generateContent",
+                params={"key": get_gemini_key()},
+                json=body,
+                timeout=20,
+            )
+            r.raise_for_status()
+            text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+            return json.loads(text)
+        except Exception as exc:
+            last_exc = exc
+    assert last_exc is not None
+    raise last_exc
 
 
 def _llm_extract(transcript: str) -> dict:
@@ -374,23 +401,23 @@ def sahayak_chat(message: str, context: dict, language: str = "en") -> dict:
 
     if mode() == "live":
         if has_gemini_key():
-            try:
-                model = os.environ.get("ZERA_GEMINI_MODEL", "gemini-2.5-flash")
-                r = httpx.post(
-                    f"{GEMINI_BASE}/models/{model}:generateContent",
-                    params={"key": get_gemini_key()},
-                    json={
-                        "system_instruction": {"parts": [{"text": sys_prompt}]},
-                        "contents": [{"parts": [{"text": message}]}],
-                        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 240},
-                    },
-                    timeout=20,
-                )
-                r.raise_for_status()
-                reply = _scrub_banned(r.json()["candidates"][0]["content"]["parts"][0]["text"].strip())
-                return {"reply": reply, "source": "gemini_llm", "guardrail_triggered": False, "suggested_route": suggested}
-            except Exception:
-                pass
+            for model in _gemini_models():
+                try:
+                    r = httpx.post(
+                        f"{GEMINI_BASE}/models/{model}:generateContent",
+                        params={"key": get_gemini_key()},
+                        json={
+                            "system_instruction": {"parts": [{"text": sys_prompt}]},
+                            "contents": [{"parts": [{"text": message}]}],
+                            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 240},
+                        },
+                        timeout=20,
+                    )
+                    r.raise_for_status()
+                    reply = _scrub_banned(r.json()["candidates"][0]["content"]["parts"][0]["text"].strip())
+                    return {"reply": reply, "source": "gemini_llm", "guardrail_triggered": False, "suggested_route": suggested}
+                except Exception:
+                    continue
         if has_live_key():
             try:
                 model = os.environ.get("ZERA_LLM_MODEL", "openai/gpt-oss-120b")

@@ -32,17 +32,17 @@ export function InsurerDeskPage() {
 
   if (role !== "insurer") {
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+      <div className="mx-auto max-w-xl rounded-3xl border border-stone-200 bg-white p-8 text-center shadow-sm">
         <Lock className="mx-auto h-10 w-10 text-navy" />
         <h2 className="mt-3 text-xl font-extrabold text-navy">Licensed Insurer Portal (Role Guarded)</h2>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-stone-600">
           Only tokens with role <code>insurer</code> can access claim adjudication. Paytm and merchants receive HTTP{" "}
           <b>403</b>.
         </p>
         <button
           type="button"
           onClick={() => void switchRole("insurer")}
-          className="mt-5 rounded-xl bg-navy px-5 py-3 text-sm font-bold text-white hover:bg-slate-800"
+          className="mt-5 rounded-xl bg-navy px-5 py-3 text-sm font-bold text-white hover:bg-stone-800"
         >
           Switch to Insurer Desk Role (Demo JWT)
         </button>
@@ -73,7 +73,7 @@ export function InsurerDeskPage() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">
-      <div className="lg:col-span-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+      <div className="lg:col-span-5 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm font-extrabold text-navy">
             <ClipboardCheck className="h-4 w-4 text-cyanbrand" /> Incoming FNOL Queue ({claims.length})
@@ -83,7 +83,7 @@ export function InsurerDeskPage() {
           </button>
         </div>
         {claims.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs text-slate-500">
+          <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-6 text-center text-xs text-stone-500">
             No claims filed yet. Switch to Merchant, submit a Voice Claim, then return here to adjudicate.
           </div>
         ) : (
@@ -97,17 +97,17 @@ export function InsurerDeskPage() {
                   setAmount(String(c.fnol.estimated_loss_inr ?? 0));
                 }}
                 className={`w-full rounded-2xl border p-3.5 text-left text-xs transition ${
-                  selected?.id === c.id ? "border-navy bg-sky-50" : "border-slate-200 bg-white hover:bg-slate-50"
+                  selected?.id === c.id ? "border-navy bg-[#ECF4EF]" : "border-stone-200 bg-white hover:bg-stone-50"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono font-bold text-navy">{c.insurer_ref}</span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700">
+                  <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold uppercase text-stone-700">
                     {c.status}
                   </span>
                 </div>
-                <div className="mt-1 font-bold text-slate-900">{c.passport?.shop_name ?? c.merchant_id}</div>
-                <div className="mt-0.5 text-slate-600 tabular-nums">
+                <div className="mt-1 font-bold text-stone-900">{c.passport?.shop_name ?? c.merchant_id}</div>
+                <div className="mt-0.5 text-stone-600 tabular-nums">
                   {c.fnol.loss_type.replace(/_/g, " ")} · Est. ₹{(c.fnol.estimated_loss_inr ?? 0).toLocaleString("en-IN")}
                 </div>
               </button>
@@ -118,15 +118,15 @@ export function InsurerDeskPage() {
 
       <div className="lg:col-span-7">
         {selected ? (
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="font-mono text-lg font-extrabold text-navy">{selected.insurer_ref}</div>
-                <div className="text-xs text-slate-500">Policy: {selected.policy_id} · Status: {selected.status}</div>
+                <div className="text-xs text-stone-500">Policy: {selected.policy_id} · Status: {selected.status}</div>
               </div>
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
-                  selected.passport?.seal_valid ? "bg-teal-50 text-emeraldbrand" : "bg-red-50 text-red-700"
+                  selected.passport?.seal_valid ? "bg-[#ECF4EF] text-emeraldbrand" : "bg-red-50 text-red-700"
                 }`}
               >
                 <ShieldCheck className="h-4 w-4" />
@@ -134,50 +134,50 @@ export function InsurerDeskPage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 rounded-2xl bg-slate-50 p-4 text-xs sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 rounded-2xl bg-stone-50 p-4 text-xs sm:grid-cols-4">
               <div>
-                <div className="text-slate-500">Shop</div>
+                <div className="text-stone-500">Shop</div>
                 <div className="font-bold">{selected.passport?.shop_name}</div>
               </div>
               <div>
-                <div className="text-slate-500">Soundbox</div>
+                <div className="text-stone-500">Soundbox</div>
                 <div className="font-mono font-bold">{selected.passport?.device_id}</div>
               </div>
               <div>
-                <div className="text-slate-500">Stock Band</div>
+                <div className="text-stone-500">Stock Band</div>
                 <div className="font-bold uppercase">{selected.passport?.stock_band}</div>
               </div>
               <div>
-                <div className="text-slate-500">AI Confidence</div>
+                <div className="text-stone-500">AI Confidence</div>
                 <div className="font-bold tabular-nums">{Math.round((selected.fnol.confidence ?? 0) * 100)}%</div>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 p-4 text-xs space-y-1">
+            <div className="rounded-2xl border border-stone-200 p-4 text-xs space-y-1">
               <div className="font-bold text-navy uppercase">Merchant Report ({selected.fnol.loss_type.replace(/_/g, " ")})</div>
-              <p className="text-slate-700">{selected.fnol.description}</p>
-              <div className="font-bold tabular-nums text-slate-900">
+              <p className="text-stone-700">{selected.fnol.description}</p>
+              <div className="font-bold tabular-nums text-stone-900">
                 Estimated Loss: ₹{(selected.fnol.estimated_loss_inr ?? 0).toLocaleString("en-IN")}
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-stone-700">
                 Assessed Amount (₹, for Approval)
                 <input
                   type="number"
                   min={0}
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums"
+                  className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm tabular-nums"
                 />
               </label>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-stone-700">
                 Insurer Note / Reason
                 <input
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                 />
               </label>
             </div>
@@ -187,7 +187,7 @@ export function InsurerDeskPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => void decide("approved")}
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-emeraldbrand px-4 py-2 text-xs font-extrabold text-white hover:bg-teal-800 disabled:opacity-50"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-emeraldbrand px-4 py-2 text-xs font-extrabold text-white hover:bg-[#143326] disabled:opacity-50"
               >
                 <CheckCircle2 className="h-4 w-4" /> Approve (Insurer Decision)
               </button>
@@ -210,23 +210,23 @@ export function InsurerDeskPage() {
             </div>
 
             {selected.events && selected.events.length > 0 && (
-              <div className="space-y-1.5 border-t border-slate-200 pt-3">
-                <div className="text-[11px] font-bold uppercase text-slate-500">Decision Timeline</div>
+              <div className="space-y-1.5 border-t border-stone-200 pt-3">
+                <div className="text-[11px] font-bold uppercase text-stone-500">Decision Timeline</div>
                 {selected.events.map((ev) => (
-                  <div key={ev.id} className="rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                  <div key={ev.id} className="rounded-xl bg-stone-50 px-3 py-2 text-xs">
                     <span className="font-bold uppercase text-navy">{ev.actor_role}</span> ·{" "}
                     <span className="font-mono">{ev.status}</span>
                     {ev.assessed_amount_inr != null && (
                       <span className="font-bold text-emeraldbrand"> · ₹{ev.assessed_amount_inr.toLocaleString("en-IN")}</span>
                     )}
-                    <div className="text-slate-600">{ev.note}</div>
+                    <div className="text-stone-600">{ev.note}</div>
                   </div>
                 ))}
               </div>
             )}
           </div>
         ) : (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+          <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-8 text-center text-sm text-stone-500">
             Select a claim from the queue to review Passport facts and issue a licensed insurer decision.
           </div>
         )}

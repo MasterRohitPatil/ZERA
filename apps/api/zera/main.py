@@ -52,6 +52,10 @@ class DemoTokenIn(BaseModel):
     merchant_id: str | None = None
 
 
+class LoginIn(BaseModel):
+    identifier: str = Field(min_length=3, max_length=80)
+
+
 class OnboardIn(BaseModel):
     shop_name: str = Field(min_length=2, max_length=80)
     owner_name: str = Field(min_length=2, max_length=80)
@@ -59,6 +63,7 @@ class OnboardIn(BaseModel):
     shop_age_months: int = Field(ge=0, le=1200)
     stock_band: Band
     device_id: str = Field(min_length=4, max_length=40)
+    phone: str = Field(default="", max_length=24)
 
 
 class PassportUpdateIn(BaseModel):
@@ -142,6 +147,7 @@ def health():
     return {
         "ok": True,
         "ai_mode": ai.mode(),
+        "primary_provider": ai.primary_provider(),
         "live_key_present": providers["groq"] or providers["gemini"],
         "providers": providers,
         "demo_auth_enabled": auth.demo_auth_enabled(),
@@ -212,6 +218,12 @@ def issue_demo_token(body: DemoTokenIn):
         mid = p["merchant_id"]
     token = auth.issue_token(body.role, mid)
     return {"access_token": token, "token_type": "bearer", "role": body.role, "merchant_id": mid}
+
+
+@app.post("/api/auth/login")
+def login(body: LoginIn):
+    p = services.login_merchant(body.identifier)
+    return {**p, "access_token": auth.issue_token("merchant", p["merchant_id"]), "role": "merchant"}
 
 
 @app.get("/api/auth/me")

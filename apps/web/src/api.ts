@@ -30,6 +30,13 @@ const jsonHeaders = { "Content-Type": "application/json" };
 
 export const api = {
   health: () => req<import("./types").HealthInfo>("/api/health"),
+  authMe: () => req<{ role: import("./types").Role; merchant_id: string | null }>("/api/auth/me"),
+  login: (identifier: string) =>
+    req<import("./types").Passport>("/api/auth/login", {
+      method: "POST",
+      headers: jsonHeaders,
+      body: JSON.stringify({ identifier }),
+    }),
   demoToken: (role: import("./types").Role, merchant_id?: string | null) =>
     req<{ access_token: string; role: import("./types").Role; merchant_id: string | null }>("/api/auth/demo-token", {
       method: "POST",
@@ -45,6 +52,7 @@ export const api = {
     shop_age_months: number;
     stock_band: import("./types").StockBand;
     device_id: string;
+    phone?: string;
   }) => req<import("./types").Passport>("/api/merchants", { method: "POST", headers: jsonHeaders, body: JSON.stringify(body) }),
   getPassport: (mid: string) => req<import("./types").Passport>(`/api/merchants/${mid}/passport`),
   updatePassport: (mid: string, body: { stock_band?: string; device_id?: string }) =>

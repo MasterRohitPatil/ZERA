@@ -55,3 +55,19 @@ def test_hash_chained_audit_verifies_and_detects_tamper(client, merchant, ops_he
     broken = client.get("/api/audit/verify").json()
     assert broken["valid"] is False
     assert broken["broken_at_id"] == tampered_id
+
+
+def test_merchant_login_by_phone_and_id(anon_client):
+    anon_client.post("/api/demo/seed")
+    by_phone = anon_client.post("/api/auth/login", json={"identifier": "+91 9823040821"})
+    assert by_phone.status_code == 200 and by_phone.json()["merchant_id"] == "mer_demo_sharma"
+    assert by_phone.json()["access_token"]
+
+    by_digits = anon_client.post("/api/auth/login", json={"identifier": "98230-40821"})
+    assert by_digits.status_code == 200 and by_digits.json()["merchant_id"] == "mer_demo_sharma"
+
+    by_id = anon_client.post("/api/auth/login", json={"identifier": "mer_demo_sharma"})
+    assert by_id.status_code == 200
+
+    missing = anon_client.post("/api/auth/login", json={"identifier": "9999999999"})
+    assert missing.status_code == 404

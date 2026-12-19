@@ -9,19 +9,34 @@ import os
 import secrets
 import time
 from collections import defaultdict, deque
+from pathlib import Path
 
 from fastapi import Depends, Header, HTTPException
 
 VALID_ROLES = {"merchant", "insurer", "ops"}
 TOKEN_TTL_SECONDS = 8 * 3600
 
-# Process-local fallback secret when ZERA_JWT_SECRET is unset (never hard-coded).
+_SECRET_FILE = Path(__file__).resolve().parents[1] / ".jwt_secret"
 _RUNTIME_SECRET = secrets.token_hex(32)
 _RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
 
 
 def _secret() -> bytes:
-    return (os.environ.get("ZERA_JWT_SECRET", "").strip() or _RUNTIME_SECRET).encode("utf-8")
+    env_secret = os.environ.get("ZERA_JWT_SECRET", "").strip()
+    if env_secret:
+        return env_secret.encode("utf-8")
+    if os.environ.get("ZERA_TESTING") == "1":
+        return _RUNTIME_SECRET.encode("utf-8")
+    try:
+        if _SECRET_FILE.exists():
+            saved = _SECRET_FILE.read_text(encoding="utf-8").strip()
+            if saved:
+                return saved.encode("utf-8")
+        generated = secrets.token_hex(32)
+        _SECRET_FILE.write_text(generated, encoding="utf-8")
+        return generated.encode("utf-8")
+    except OSError:
+        return _RUNTIME_SECRET.encode("utf-8")
 
 
 def demo_auth_enabled() -> bool:

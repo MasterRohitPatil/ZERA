@@ -65,27 +65,27 @@ export function SahayakDrawer() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-20 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-navy px-4 py-3 text-xs font-extrabold text-white shadow-lg ring-2 ring-cyanbrand/60 hover:bg-slate-800 print:hidden lg:bottom-6 lg:right-6"
+        className="fixed bottom-20 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-navy px-4 py-3 text-xs font-extrabold text-white shadow-lg ring-2 ring-cyanbrand/60 hover:bg-stone-800 print:hidden lg:bottom-6 lg:right-6"
       >
         <Bot className="h-4 w-4 text-cyanbrand" />
         Zera Sahayak
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 print:hidden">
+        <div className="fixed inset-0 z-50 flex justify-end bg-stone-900/40 print:hidden">
           <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 bg-[#071A33] px-4 py-3 text-white">
+            <div className="flex items-center justify-between border-b border-stone-200 bg-[#1B4332] px-4 py-3 text-white">
               <div className="flex items-center gap-2.5">
                 <Bot className="h-5 w-5 text-cyanbrand" />
                 <div>
                   <div className="text-sm font-extrabold">Zera Sahayak</div>
-                  <div className="text-[10px] text-sky-300">Guardrailed assistant · Never prices or decides claims</div>
+                  <div className="text-[10px] text-stone-200">Guardrailed assistant · Never prices or decides claims</div>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white"
+                className="rounded-lg p-1.5 text-stone-300 hover:bg-white/10 hover:text-white"
                 aria-label="Close chat"
               >
                 <X className="h-5 w-5" />
@@ -101,7 +101,7 @@ export function SahayakDrawer() {
                       ? "ml-10 bg-navy text-white"
                       : m.guardrail_triggered
                         ? "mr-6 border border-amber-300 bg-amber-50 text-amber-950"
-                        : "mr-6 border border-slate-200 bg-slate-50 text-slate-800"
+                        : "mr-6 border border-stone-200 bg-stone-50 text-stone-800"
                   }`}
                 >
                   {m.guardrail_triggered && (
@@ -129,10 +129,10 @@ export function SahayakDrawer() {
                   </div>
                 </div>
               ))}
-              {sending && <div className="text-xs text-slate-400">Thinking…</div>}
+              {sending && <div className="text-xs text-stone-400">Thinking…</div>}
             </div>
 
-            <div className="border-t border-slate-200 bg-slate-50 p-3 space-y-2">
+            <div className="border-t border-stone-200 bg-stone-50 p-3 space-y-2">
               <div className="flex flex-wrap gap-1.5">
                 {QUICK_PROMPTS.map((q) => (
                   <button
@@ -142,7 +142,7 @@ export function SahayakDrawer() {
                     className={`rounded-lg border px-2 py-1 text-[10px] font-semibold ${
                       q.includes("Guardrail")
                         ? "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
-                        : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                        : "border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
                     }`}
                   >
                     {q}
@@ -160,12 +160,12 @@ export function SahayakDrawer() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ask in English, Hindi, or Marathi…"
-                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-cyanbrand focus:outline-none"
+                  className="flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs focus:border-cyanbrand focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={sending || !input.trim()}
-                  className="inline-flex items-center justify-center rounded-xl bg-navy px-3 py-2 text-white hover:bg-slate-800 disabled:opacity-50"
+                  className="inline-flex items-center justify-center rounded-xl bg-navy px-3 py-2 text-white hover:bg-stone-800 disabled:opacity-50"
                   aria-label="Send message"
                 >
                   <Send className="h-4 w-4" />

@@ -73,8 +73,15 @@ def mark_notifications_read(merchant_id: str) -> dict:
     return {"ok": True}
 
 
+def _normalize_phone(raw: str) -> str:
+    digits = re.sub(r"\D", "", raw or "")
+    if len(digits) > 10 and digits.startswith("91"):
+        digits = digits[-10:]
+    return digits
+
+
 # ---------- onboarding + Dukaan Passport ----------
-def create_merchant_with_passport(shop_name, owner_name, language, shop_age_months, stock_band, device_id) -> dict:
+def create_merchant_with_passport(shop_name, owner_name, language, shop_age_months, stock_band, device_id, phone: str = "") -> dict:
     try:
         rules.check_eligibility(stock_band, shop_age_months, bool(device_id))
     except rules.NotEligible as e:
@@ -82,8 +89,8 @@ def create_merchant_with_passport(shop_name, owner_name, language, shop_age_mont
     mid, pid, ts = _id("mer"), _id("pas"), db.now()
     seal = compute_passport_seal(mid, 1, shop_name, stock_band, device_id, ts)
     with db.conn() as c:
-        c.execute("INSERT INTO merchants VALUES(?,?,?,?,?,?)",
-                  (mid, shop_name, owner_name, language, shop_age_months, ts))
+        c.execute("INSERT INTO merchants(id,shop_name,owner_name,language,shop_age_months,created_at,phone) VALUES(?,?,?,?,?,?,?)",
+                  (mid, shop_name, owner_name, language, shop_age_months, ts, phone.strip()))
         c.execute(
             "INSERT INTO passports(id,merchant_id,version,shop_name,stock_band,device_id,created_at,upi_id,seal_hash) "
             "VALUES(?,?,?,?,?,?,?,?,?)",
@@ -93,6 +100,24 @@ def create_merchant_with_passport(shop_name, owner_name, language, shop_age_mont
     add_notification(mid, "passport", "Dukaan Passport Created",
                      f"Passport v1 issued for {shop_name} with SHA-256 seal {seal[:10]}…")
     return get_passport(mid)
+
+
+def login_merchant(identifier: str) -> dict:
+    raw = (identifier or "").strip()
+    if not raw:
+        raise DomainError("Please enter your phone number or Merchant ID.", 422)
+    digits = _normalize_phone(raw)
+    with db.conn() as c:
+        row = c.execute("SELECT id FROM merchants WHERE id=?", (raw,)).fetchone()
+        if not row and len(digits) >= 10:
+            all_rows = c.execute("SELECT id, phone FROM merchants").fetchall()
+            for r in all_rows:
+                if _normalize_phone(r["phone"] or "") == digits:
+                    row = r
+                    break
+    if not row:
+        raise DomainError("No shop found with that phone number or Merchant ID. Register a new shop instead.", 404)
+    return get_passport(row["id"])
 
 
 def get_passport(merchant_id: str) -> dict:
@@ -113,6 +138,7 @@ def get_passport(merchant_id: str) -> dict:
         "owner_name": m["owner_name"],
         "language": m["language"],
         "shop_age_months": m["shop_age_months"],
+        "phone": m["phone"] if "phone" in m.keys() else "",
         "seal_valid": True,
     }
 
@@ -857,8 +883,8 @@ def seed_demo_merchant() -> dict:
     pid, ts = "pas_demo_sharma_v1", db.now()
     seal = compute_passport_seal(mid, 1, "Sharma Kirana & General Store", "mid", "SB-NSK-40821", ts)
     with db.conn() as c:
-        c.execute("INSERT INTO merchants VALUES(?,?,?,?,?,?)",
-                  (mid, "Sharma Kirana & General Store", "Ramesh Sharma", "hi", 36, ts))
+        c.execute("INSERT INTO merchants(id,shop_name,owner_name,language,shop_age_months,created_at,phone) VALUES(?,?,?,?,?,?,?)",
+                  (mid, "Sharma Kirana & General Store", "Ramesh Sharma", "hi", 36, ts, "+91 9823040821"))
         c.execute(
             "INSERT INTO passports(id,merchant_id,version,shop_name,stock_band,device_id,created_at,upi_id,seal_hash) "
             "VALUES(?,?,?,?,?,?,?,?,?)",

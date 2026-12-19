@@ -20,10 +20,10 @@ export function PrivacyRightsPage() {
 
   if (!passport) {
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+      <div className="mx-auto max-w-xl rounded-3xl border border-stone-200 bg-white p-8 text-center shadow-sm">
         <Lock className="mx-auto h-10 w-10 text-navy" />
         <h2 className="mt-3 text-xl font-extrabold text-navy">DPDP Privacy Rights Center</h2>
-        <p className="mt-2 text-sm text-slate-600">Load a demo merchant to inspect consent, JSON export, and erasure request controls.</p>
+        <p className="mt-2 text-sm text-stone-600">Load a demo merchant to inspect consent, JSON export, and erasure request controls.</p>
         <button
           type="button"
           disabled={busy}
@@ -62,26 +62,26 @@ export function PrivacyRightsPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       <div className="lg:col-span-6 space-y-4">
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+        <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm space-y-3">
           <h2 className="text-base font-extrabold text-navy">1. Download My Data (DPDP Portability)</h2>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-stone-600">
             Download a JSON bundle of your Passport, consents, policies, deductions, claims, complaints, and audit log.
           </p>
           <button
             type="button"
             onClick={() => void downloadJson()}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-navy px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-navy px-4 py-2.5 text-xs font-bold text-white hover:bg-stone-800"
           >
             <Download className="h-4 w-4" /> Download My Data (JSON)
           </button>
         </div>
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+        <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm space-y-3">
           <h2 className="text-base font-extrabold text-navy">2. Manage Active Consents</h2>
-          <label className="flex items-center justify-between rounded-2xl border border-slate-200 p-3.5 text-xs">
+          <label className="flex items-center justify-between rounded-2xl border border-stone-200 p-3.5 text-xs">
             <span>
-              <b className="block text-slate-900">Optional Settlement-Data Consent</b>
-              <span className="text-slate-500">Withdrawing re-locks QR charts immediately.</span>
+              <b className="block text-stone-900">Optional Settlement-Data Consent</b>
+              <span className="text-stone-500">Withdrawing re-locks QR charts immediately.</span>
             </span>
             <input
               type="checkbox"
@@ -117,12 +117,12 @@ export function PrivacyRightsPage() {
         </div>
 
         {requests.length > 0 && (
-          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm space-y-2">
+          <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm space-y-2">
             <h3 className="text-xs font-extrabold uppercase tracking-wide text-navy">Logged Privacy Requests</h3>
             {requests.map((r) => (
-              <div key={r.id} className="rounded-2xl bg-slate-50 p-3 text-xs">
+              <div key={r.id} className="rounded-2xl bg-stone-50 p-3 text-xs">
                 <div className="font-mono font-bold text-navy">{r.id} · {r.status}</div>
-                <div className="mt-0.5 text-slate-600">{r.note}</div>
+                <div className="mt-0.5 text-stone-600">{r.note}</div>
               </div>
             ))}
           </div>

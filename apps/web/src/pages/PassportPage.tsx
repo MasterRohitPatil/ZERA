@@ -27,7 +27,7 @@ export function PassportPage() {
       <div className="lg:col-span-7 space-y-4">
         {showForm ? (
           <form
-            className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-4"
+            className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm space-y-4"
             onSubmit={async (e) => {
               e.preventDefault();
               const res = await onboard({
@@ -44,7 +44,7 @@ export function PassportPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-lg font-extrabold text-navy">Mint a Dukaan Restart Passport</h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-stone-500">
                   Eligibility guardrail: shop must be at least 3 months old with a linked Paytm device.
                 </p>
               </div>
@@ -53,7 +53,7 @@ export function PassportPage() {
                   <button
                     type="button"
                     onClick={() => setCreatingNew(false)}
-                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50"
                   >
                     Back to Active Passport
                   </button>
@@ -65,7 +65,7 @@ export function PassportPage() {
                     await seedDemo();
                     setCreatingNew(false);
                   }}
-                  className="rounded-lg bg-sky-50 px-3 py-1.5 text-xs font-bold text-navy hover:bg-sky-100"
+                  className="rounded-lg bg-[#ECF4EF] px-3 py-1.5 text-xs font-bold text-navy hover:bg-[#E1EFE6]"
                 >
                   Use Demo Kirana
                 </button>
@@ -73,30 +73,30 @@ export function PassportPage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-stone-700">
                 Shop Name
                 <input
                   required
                   minLength={2}
                   value={shopName}
                   onChange={(e) => setShopName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-cyanbrand focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm focus:border-cyanbrand focus:outline-none"
                 />
               </label>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-stone-700">
                 Owner Name
                 <input
                   required
                   minLength={2}
                   value={ownerName}
                   onChange={(e) => setOwnerName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-cyanbrand focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm focus:border-cyanbrand focus:outline-none"
                 />
               </label>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-stone-700">
                 Shop Age (months)
                 <input
                   type="number"
@@ -104,35 +104,35 @@ export function PassportPage() {
                   max={600}
                   value={ageMonths}
                   onChange={(e) => setAgeMonths(Number(e.target.value))}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm tabular-nums focus:border-cyanbrand focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm tabular-nums focus:border-cyanbrand focus:outline-none"
                 />
               </label>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-stone-700">
                 Preferred Language
                 <select
                   value={merchantLang}
                   onChange={(e) => setMerchantLang(e.target.value as "hi" | "mr" | "en")}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-cyanbrand focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm focus:border-cyanbrand focus:outline-none"
                 >
                   <option value="hi">Hindi (हिंदी)</option>
                   <option value="mr">Marathi (मराठी)</option>
                   <option value="en">English</option>
                 </select>
               </label>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-stone-700">
                 Paytm Soundbox ID
                 <input
                   required
                   minLength={4}
                   value={deviceId}
                   onChange={(e) => setDeviceId(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono focus:border-cyanbrand focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm font-mono focus:border-cyanbrand focus:outline-none"
                 />
               </label>
             </div>
 
             <div>
-              <span className="block text-xs font-semibold text-slate-700 mb-2">Rough Stock Band</span>
+              <span className="block text-xs font-semibold text-stone-700 mb-2">Rough Stock Band</span>
               <div className="grid gap-2.5 sm:grid-cols-3">
                 {(["low", "mid", "high"] as StockBand[]).map((b) => (
                   <button
@@ -142,7 +142,7 @@ export function PassportPage() {
                     className={`rounded-2xl border p-3.5 text-left transition ${
                       band === b
                         ? "border-navy bg-navy text-white shadow-sm"
-                        : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
+                        : "border-stone-200 bg-stone-50 text-stone-800 hover:bg-stone-100"
                     }`}
                   >
                     <div className="text-xs font-extrabold uppercase">{b} Band</div>
@@ -157,7 +157,7 @@ export function PassportPage() {
             <button
               type="submit"
               disabled={busy}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-navy px-5 py-3 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-navy px-5 py-3 text-sm font-bold text-white hover:bg-stone-800 disabled:opacity-50"
             >
               <Store className="h-4 w-4" />
               Create Versioned Dukaan Passport
@@ -166,15 +166,15 @@ export function PassportPage() {
         ) : (
           <div className="space-y-4">
             {/* Digital Passport Credential */}
-            <div className="rounded-3xl border-2 border-navy bg-gradient-to-br from-[#071A33] via-[#0B284C] to-[#113D63] p-6 text-white shadow-md">
+            <div className="rounded-3xl border-2 border-navy bg-[#1B4332] p-6 text-white shadow-md">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-stone-200">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     Dukaan Restart Passport · Version {passport.version}
                   </div>
                   <h2 className="mt-3 text-2xl font-extrabold">{passport.shop_name}</h2>
-                  <p className="text-sm text-slate-300">Merchant Owner: {passport.owner_name}</p>
+                  <p className="text-sm text-stone-300">Merchant Owner: {passport.owner_name}</p>
                 </div>
                 <div className="rounded-2xl bg-white p-2.5 shadow-sm">
                   <QRCodeSVG
@@ -187,31 +187,31 @@ export function PassportPage() {
 
               <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl bg-white/10 p-4 text-xs sm:grid-cols-4">
                 <div>
-                  <div className="text-slate-300">Merchant ID</div>
+                  <div className="text-stone-300">Merchant ID</div>
                   <div className="mt-1 font-mono font-bold text-white">{passport.merchant_id}</div>
                 </div>
                 <div>
-                  <div className="text-slate-300">Stock Band</div>
-                  <div className="mt-1 font-extrabold uppercase text-sky-300">{passport.stock_band}</div>
+                  <div className="text-stone-300">Stock Band</div>
+                  <div className="mt-1 font-extrabold uppercase text-stone-200">{passport.stock_band}</div>
                 </div>
                 <div>
-                  <div className="text-slate-300">Paytm Soundbox</div>
+                  <div className="text-stone-300">Paytm Soundbox</div>
                   <div className="mt-1 font-mono font-bold text-white">{passport.device_id}</div>
                 </div>
                 <div>
-                  <div className="text-slate-300">Issued Date</div>
+                  <div className="text-stone-300">Issued Date</div>
                   <div className="mt-1 font-mono text-white">{passport.created_at.slice(0, 10)}</div>
                 </div>
               </div>
 
               {passport.seal_hash && (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/20 px-3.5 py-2.5 text-[11px]">
-                  <span className="font-mono text-sky-200">
+                  <span className="font-mono text-stone-200">
                     SHA-256 Seal: <b className="text-white">{passport.seal_hash.slice(0, 16)}…</b>
                   </span>
                   <button
                     type="button"
-                    onClick={() => navigate("/merchant/certificate")}
+                    onClick={() => navigate("/app/certificate")}
                     className="rounded-lg bg-white/15 px-3 py-1 font-bold text-white hover:bg-white/25"
                   >
                     Print / Save Certificate PDF →
@@ -220,14 +220,14 @@ export function PassportPage() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-              <div className="text-xs text-slate-600">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-4">
+              <div className="text-xs text-stone-600">
                 Want to test registering a brand-new merchant or test the 3-month eligibility rule?
               </div>
               <button
                 type="button"
                 onClick={() => setCreatingNew(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-bold text-navy hover:bg-slate-100"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2 text-xs font-bold text-navy hover:bg-stone-100"
               >
                 <PlusCircle className="h-4 w-4" />
                 Register Another Shop
@@ -240,15 +240,15 @@ export function PassportPage() {
       {/* Right Column: Stock Band Updater & Pre-fill Checklist */}
       <div className="lg:col-span-5 space-y-4">
         {passport && (
-          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+          <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-extrabold text-navy">Update Rough Stock Band</h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-stone-500">
                   Current: {t.bandLabels[passport.stock_band]} · Updating creates v{passport.version + 1}
                 </p>
               </div>
-              <RefreshCw className="h-4 w-4 text-slate-400" />
+              <RefreshCw className="h-4 w-4 text-stone-400" />
             </div>
 
             <div className="space-y-2">
@@ -260,8 +260,8 @@ export function PassportPage() {
                   onClick={() => void updateBand(b)}
                   className={`flex w-full items-center justify-between rounded-2xl border p-3.5 text-left text-xs transition ${
                     passport.stock_band === b
-                      ? "border-emeraldbrand bg-teal-50 text-emeraldbrand font-bold"
-                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      ? "border-emeraldbrand bg-[#ECF4EF] text-emeraldbrand font-bold"
+                      : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
                   }`}
                 >
                   <div>
@@ -280,25 +280,25 @@ export function PassportPage() {
 
             <button
               type="button"
-              onClick={() => navigate("/merchant/cover")}
-              className="min-h-[48px] w-full rounded-xl bg-cyanbrand px-4 py-3 text-sm font-bold text-[#071A33] hover:bg-sky-400"
+              onClick={() => navigate("/app/cover")}
+              className="min-h-[48px] w-full rounded-xl bg-cyanbrand px-4 py-3 text-sm font-bold text-white hover:bg-[#143326]"
             >
               Continue to Cover & Consent →
             </button>
           </div>
         )}
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+        <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm space-y-3">
           <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-navy">
             <BadgeCheck className="h-4 w-4 text-emeraldbrand" />
             Why the Passport Is Our X-Factor
           </div>
-          <p className="text-xs leading-relaxed text-slate-600">
+          <p className="text-xs leading-relaxed text-stone-600">
             In a crisis, small merchants abandon lengthy claim forms. During onboarding, the dated Passport locks the
             merchant’s shop identity, declared stock band, and Paytm device serial so a short voice report immediately
             produces an insurer-ready FNOL.
           </p>
-          <ul className="space-y-1.5 text-xs text-slate-700">
+          <ul className="space-y-1.5 text-xs text-stone-700">
             <li className="flex items-center gap-2">
               <CheckCircle2 className="h-3.5 w-3.5 text-emeraldbrand" /> Shop name & owner identity
             </li>

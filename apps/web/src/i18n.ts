@@ -28,21 +28,22 @@ interface CopyPack {
 }
 
 const EN_ROUTES: CopyPack["routes"] = {
-  "/": { title: "Zera Product Hub", subtitle: "Embedded merchant business cover, Dukaan Restart Passport & Soundbox continuity" },
-  "/merchant": { title: "Paytm Merchant Home", subtitle: "Daily QR settlement signal, active cover status & quick shop actions" },
-  "/merchant/passport": { title: "Dukaan Restart Passport", subtitle: "SHA-256 sealed, versioned shop credential used to pre-fill claims" },
-  "/merchant/certificate": { title: "Printable Passport & Cover Certificate", subtitle: "Browser-ready certificate — use Print / Save as PDF" },
-  "/merchant/cover": { title: "Cover Offer, Top-Ups & DPDP Consent", subtitle: "Upfront daily + annual total disclosure with separate unticked consents" },
-  "/merchant/ledger": { title: "Settlement Deduction Ledger", subtitle: "Simulated settlement-linked mandate: zero overdraft, cap enforced, pause anytime" },
-  "/merchant/claims": { title: "AI Voice Claim Studio", subtitle: "Speak in Hindi, Marathi, or English — Passport pre-fills FNOL for insurer review" },
-  "/merchant/restart": { title: "Shop Restart, UPI QR & Soundbox", subtitle: "Custom personal/merchant Counter UPI QR & simulated Hindi payment alerts" },
-  "/insurer": { title: "Licensed Insurer Adjudication Desk", subtitle: "Separate insurer portal: review sealed FNOLs and issue claim decisions" },
-  "/console/portfolio": { title: "Paytm Ops Portfolio", subtitle: "Policies, claims funnel, loss ratio & ₹0 claims float held by Paytm" },
-  "/console/economics": { title: "Unit Economics & Break-Even", subtitle: "Live sensitivity model backed by numbers.yaml and unit-tested formulas" },
-  "/console/pilot": { title: "45-Day Randomized Pilot", subtitle: "Synthetic cohort testbench tracking kill metrics & Restart X-factor" },
-  "/console/governance": { title: "Governance & Tamper-Evident Audit", subtitle: "AI schema firewall, banned-language checks & SHA-256 hash-chain verifier" },
-  "/help/grievance": { title: "Grievance & Escalation Center", subtitle: "In-app complaints + official IRDAI Bima Bharosa & Ombudsman links" },
-  "/help/privacy": { title: "DPDP Data Rights Center", subtitle: "Export your data as JSON, manage consent, or log a data erasure request" },
+  "/": { title: "Zera", subtitle: "Simple business cover and fast shop restart for small merchants" },
+  "/login": { title: "Sign in to Zera", subtitle: "Access your shop account, register a new store, or open a partner portal" },
+  "/app": { title: "Dashboard", subtitle: "Your shop status, protection summary, and daily payment view" },
+  "/app/passport": { title: "Dukaan Passport", subtitle: "Dated shop record used to pre-fill claims without paperwork" },
+  "/app/certificate": { title: "Certificate", subtitle: "Print or save your Dukaan Passport and cover summary as PDF" },
+  "/app/cover": { title: "Cover & Consent", subtitle: "Clear daily and annual pricing with separate optional data consent" },
+  "/app/ledger": { title: "Deduction Ledger", subtitle: "Every settlement-linked daily deduction, capped at your disclosed total" },
+  "/app/claims": { title: "Voice Claim", subtitle: "Speak what happened in your language — your Passport fills the rest" },
+  "/app/restart": { title: "Backup QR & Soundbox", subtitle: "Keep accepting UPI payments if your Soundbox is stolen or damaged" },
+  "/insurer": { title: "Insurer Claims Desk", subtitle: "Licensed insurer review queue and claim decision tools" },
+  "/console/portfolio": { title: "Ops Portfolio", subtitle: "Active policies, claims funnel, and ₹0 claims float held by Paytm" },
+  "/console/economics": { title: "Unit Economics", subtitle: "Interactive pricing, yield, break-even, and logistics model" },
+  "/console/pilot": { title: "45-Day Pilot", subtitle: "Simulated A/B cohort testing kill metrics and shop-restart impact" },
+  "/console/governance": { title: "Audit & Rules", subtitle: "AI guardrails, insurer rules boundary, and hash-chain verifier" },
+  "/help/grievance": { title: "Complaints & IRDAI", subtitle: "In-app complaint log and official regulatory grievance portals" },
+  "/help/privacy": { title: "Privacy & DPDP", subtitle: "Download your data, manage consent, or request data erasure" },
 };
 
 export const COPY: Record<Lang, CopyPack> = {

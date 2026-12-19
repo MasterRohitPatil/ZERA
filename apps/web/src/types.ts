@@ -5,6 +5,7 @@ export type Role = "merchant" | "insurer" | "ops";
 export interface HealthInfo {
   ok: boolean;
   ai_mode: string;
+  primary_provider?: "gemini" | "groq" | "demo";
   live_key_present: boolean;
   providers?: { gemini: boolean; groq: boolean };
   demo_auth_enabled?: boolean;
@@ -16,6 +17,7 @@ export interface Passport {
   version: number;
   shop_name: string;
   owner_name: string;
+  phone?: string;
   language: Lang;
   shop_age_months?: number;
   stock_band: StockBand;

@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Zero%20API%20Key-Demo%20Mode%20Default-0F766E?style=for-the-badge" alt="Runs Without API Key" />
   <img src="https://img.shields.io/badge/Live%20AI-Gemini%20%2B%20Groq%20Fallback-00A8E8?style=for-the-badge" alt="Gemini + Groq Live Ready" />
   <img src="https://img.shields.io/badge/Guardrails-IRDAI%20%26%20DPDP-1E293B?style=for-the-badge" alt="IRDAI and DPDP Guardrails" />
-  <img src="https://img.shields.io/badge/Pytest-57%20Invariants%20Passing-16A34A?style=for-the-badge" alt="Pytest Verified" />
+  <img src="https://img.shields.io/badge/Pytest-58%20Invariants%20Passing-16A34A?style=for-the-badge" alt="Pytest Verified" />
 </p>
 
 <p align="center">
@@ -94,27 +94,28 @@ Kirana and small retail merchants on Paytm QR/Soundbox earn in small daily cashf
 
 ### 8 Positives of the Zera Multi-Page Web & Mobile App
 
-1. **True 8-Route Multi-Page Architecture (`react-router-dom`):** Clean separation between the **Merchant App** (persistent desktop sidebar + sticky 5-tab mobile bottom bar) and the **Paytm & Pilot Console**, built in `apps/web/src/App.tsx`, `apps/web/src/components/AppShell.tsx`, and `apps/web/src/context/ZeraContext.tsx`.
-2. **Zero-API-Key Instant Evaluation (`ZERA_AI_MODE=demo`) + Live Groq Upgrade (`ZERA_AI_MODE=live`):** Evaluators can clone and click through every route immediately with deterministic Hindi/Marathi/English rules, or drop in a free Groq key for live `whisper-large-v3-turbo` + `openai/gpt-oss-120b` extraction.
-3. **1-Click Judge Controls (`Load Demo Kirana` & `Reset Sandbox`):** Seeds `Sharma Kirana & General Store` (`mer_demo_sharma`) backed by 30 days of synthetic QR settlements in `data/settlements.csv` and resets SQLite cleanly in one click.
-4. **Live DPDP Privacy Shield on `/merchant`:** The 30-day SVG Daily QR Settlement bar chart stays visibly locked behind a privacy shield until optional `settlement_data` consent is granted—and re-locks instantaneously upon withdrawal.
-5. **Bharat-Ready Bilingual UX (`हिंदी / EN`):** Top-bar toggle translates navigation, headings, band labels, and loss categories cleanly using `Plus Jakarta Sans` + `Noto Sans Devanagari`.
-6. **Counter-Ready Full-Screen UPI Standee:** One click opens a printable/counter-facing high-contrast QR standee modal with one-tap UPI URI copy.
-7. **Interactive Financial & Device-Logistics Stress Tester:** Live sliders on `/console/economics` recalculate Year 1–3 P&L, break-even policy count, and Year-3 Soundbox replacement logistics cost in real time via `/api/economics`.
+1. **Public Landing → Login → Strict Role-Guarded Workspace (`react-router-dom`):** Clean separation between the public `apps/web/src/pages/LandingPage.tsx` (with isolated `#demo-accounts` sandbox cards), `apps/web/src/pages/LoginPage.tsx` (Phone/Merchant ID sign-in, new shop registration & partner portals), and a strict `RequireAuth` route guard in `apps/web/src/App.tsx` that redirects unauthenticated or wrong-role URL edits back safely.
+2. **Collapsible Linear `1 → 6` Jury-Flow Sidebar & Calm Editorial UI:** `apps/web/src/components/AppShell.tsx` orders Merchant navigation linearly (*Dashboard → Dukaan Passport → Cover & Consent → Deduction Ledger → Voice Claim → Restart & Backup QR*) with **Certificate & Help** collapsed neatly below, always-visible **Audit Trail & Rules** for Insurer/Ops, color-coded role pills, and warm ivory + forest green styling (`DM Sans` + `IBM Plex Mono` + `Noto Sans Devanagari` — zero neon gradients).
+3. **Zero-API-Key Instant Evaluation (`ZERA_AI_MODE=demo`) + Live Gemini → Groq Chain (`ZERA_AI_MODE=live`):** Evaluators can click through every route immediately with deterministic Hindi/Marathi/English rules, or enable live **Gemini (`gemini-3.5-flash-lite`) primary → Groq (`openai/gpt-oss-120b` + `whisper-large-v3-turbo`) fallback** extraction and chat.
+4. **1-Click Judge Controls & Real Phone/UPI Sign-In:** Sandbox cards seed `Sharma Kirana & General Store` (`mer_demo_sharma`) backed by 30 days of synthetic QR settlements in `data/settlements.csv` and reset SQLite cleanly in one click — while `POST /api/auth/login` lets any merchant sign in with their phone number or Merchant ID.
+5. **Live DPDP Privacy Shield & Guided Voice Claim Helper:** The 30-day SVG Daily QR Settlement bar chart stays locked behind a privacy shield until optional `settlement_data` consent is granted (and re-locks upon withdrawal). On Voice Claim, an EN/HI/MR helper box tells shopkeepers the 4 exact facts to say.
+6. **Trilingual Bharat-Ready UX (`EN / हिं / मर`):** Top-bar toggle switches interface copy cleanly across English, Hindi, and Marathi with Devanagari font support.
+7. **Counter-Ready Full-Screen UPI Standee & Phone-as-Soundbox:** One click opens a high-contrast counter QR standee (no preset amount, works with personal or business UPI IDs) plus simulated Hindi spoken payment alerts.
 8. **Self-Verifying Code-to-README Parity:** Automated `pytest` checks inspect `README.md`, validate every SVG as well-formed XML, verify every cited file path and test function exists, and verify core financial numbers match `numbers.yaml`.
 
 ### Multi-Page Route Directory (`apps/web/src/pages/`) — Zera v2
 
 | Route | Page Module | Core Experience |
 | :--- | :--- | :--- |
-| `/` | `apps/web/src/pages/OverviewPage.tsx` | Executive Product Hub, 4-stage journey overview, 1-click Demo launch |
-| `/merchant` | `apps/web/src/pages/MerchantHomePage.tsx` | Paytm Merchant Home with consent-gated 30-day SVG QR settlement bar chart |
-| `/merchant/passport` | `apps/web/src/pages/PassportPage.tsx` | SHA-256 sealed Dukaan Restart Passport credential & stock-band updater |
-| `/merchant/certificate` | `apps/web/src/pages/CertificatePage.tsx` | Printable Passport & policy certificate (`Print / Save as PDF`) |
-| `/merchant/cover` | `apps/web/src/pages/CoverConsentPage.tsx` | 3-tier upfront pricing, Diwali/Monsoon top-ups, unticked consents & 2-strike suppression |
-| `/merchant/ledger` | `apps/web/src/pages/LedgerPage.tsx` | Honest daily settlement deduction ledger (`₹0`-day skip, pause, 7d grace, 14d lapse) |
-| `/merchant/claims` | `apps/web/src/pages/VoiceClaimPage.tsx` | Mic / HI-MR-EN voice claim → Passport prefill → Insurer `ACK-` timeline & info reply |
-| `/merchant/restart` | `apps/web/src/pages/RestartPage.tsx` | Custom personal/business UPI QR standee & Phone-as-Soundbox Hindi voice alerts |
+| `/` | `apps/web/src/pages/LandingPage.tsx` | Calm public landing page, 4-stage story & isolated `#demo-accounts` sandbox section |
+| `/login` | `apps/web/src/pages/LoginPage.tsx` | Sign in by phone number or Merchant ID, register new shop, or open Partner portals |
+| `/app` | `apps/web/src/pages/MerchantHomePage.tsx` | Merchant Dashboard with consent-gated 30-day SVG QR settlement bar chart |
+| `/app/passport` | `apps/web/src/pages/PassportPage.tsx` | SHA-256 sealed Dukaan Restart Passport credential & stock-band updater |
+| `/app/certificate` | `apps/web/src/pages/CertificatePage.tsx` | Printable Passport & policy certificate (`Print / Save as PDF`) |
+| `/app/cover` | `apps/web/src/pages/CoverConsentPage.tsx` | 3-tier upfront pricing, Diwali/Monsoon top-ups, unticked consents & 2-strike suppression |
+| `/app/ledger` | `apps/web/src/pages/LedgerPage.tsx` | Honest daily settlement deduction ledger (`₹0`-day skip, pause, 7d grace, 14d lapse) |
+| `/app/claims` | `apps/web/src/pages/VoiceClaimPage.tsx` | Guided voice input box, HI-MR-EN mic/transcript → Passport prefill → Insurer `ACK-` timeline |
+| `/app/restart` | `apps/web/src/pages/RestartPage.tsx` | Custom personal/business UPI QR standee & Phone-as-Soundbox Hindi voice alerts |
 | `/insurer` | `apps/web/src/pages/InsurerDeskPage.tsx` | Role-guarded licensed insurer portal (Approve / Request Info / Decline) |
 | `/console/portfolio` | `apps/web/src/pages/OpsPortfolioPage.tsx` | Role-guarded Paytm Ops portfolio (`₹0` claims float held by Paytm) |
 | `/console/economics` | `apps/web/src/pages/EconomicsPage.tsx` | Custom SVG 3-Year financial chart, sensitivity sliders & `54,795` break-even calculator |
@@ -123,12 +124,15 @@ Kirana and small retail merchants on Paytm QR/Soundbox earn in small daily cashf
 | `/help/grievance` | `apps/web/src/pages/GrievancePage.tsx` | In-app complaints, 3-step ladder & official IRDAI Bima Bharosa / Ombudsman portals |
 | `/help/privacy` | `apps/web/src/pages/PrivacyRightsPage.tsx` | DPDP portable JSON export, consent toggle & statutory-notice erasure requests |
 
+> Legacy `/merchant/*` URLs automatically redirect to their matching `/app/*` routes.
+
 ### What's New in Zera v2 (Jury-Ready Upgrade)
 
-* **Signed JWT Auth & Role Separation (`apps/api/zera/auth.py`):** HMAC-SHA256 bearer tokens enforce `merchant`, `insurer`, and `ops` boundaries (`401` unauthenticated, `403` cross-merchant or unauthorized role access), paired with a 1-click **Demo Role Switcher** (disableable via `ZERA_DEMO_AUTH=false`).
-* **Gemini + Groq Provider Chain (`apps/api/zera/ai.py`):** Extraction & **Zera Sahayak** chat try Gemini → Groq → deterministic demo fallback; audio STT tries Groq Whisper → Gemini audio.
+* **Signed JWT Auth, Persistent Session & Strict Guards (`apps/api/zera/auth.py`):** HMAC-SHA256 bearer tokens (with persistent local `.jwt_secret` across restarts) enforce `merchant`, `insurer`, and `ops` boundaries (`401` unauthenticated, `403` cross-merchant or unauthorized role access), paired with `POST /api/auth/login` (phone or Merchant ID), `RequireAuth` redirects in `apps/web/src/App.tsx`, and a 1-click sandbox switcher (disableable via `ZERA_DEMO_AUTH=false`).
+* **Gemini Primary + Groq Fallback AI Chain (`apps/api/zera/ai.py`):** Extraction & **Zera Sahayak** chat run **Gemini (`gemini-3.5-flash-lite`) → `gemini-3-flash-preview` → Groq (`openai/gpt-oss-120b` / `20b`) → deterministic `demo_rules` fallback**; audio STT runs Groq Whisper → Gemini audio.
+* **Linear `1 → 6` Calm Editorial Redesign (`apps/web/src/components/AppShell.tsx`):** Warm ivory (`#FAF9F6`) + forest green (`#1B4332`) palette with `DM Sans` + `IBM Plex Mono`, collapsible numbered sidebar for stage walkthroughs, color-coded role pills, and guided voice input helper box.
 * **Zera Sahayak Guardrailed Chat (`apps/web/src/components/SahayakDrawer.tsx`):** Blocks discount/approval prompt injections in English, Hindi & Marathi before calling any LLM and scrubs banned words from outputs.
-* **Tamper-Evident SHA-256 Hash-Chained Audit (`apps/api/zera/db.py`):** Every audit record chains `prev_hash → row_hash` with a live **Verify Audit Chain** button (and demo tamper test in Ops mode). *Called tamper-evident, not blockchain.*
+* **Tamper-Evident SHA-256 Hash-Chained Audit (`apps/api/zera/db.py`):** Every audit record chains `prev_hash → row_hash` with a live **Verify Audit Chain** button (and Ops-only demo tamper test). *Called tamper-evident, not blockchain.*
 * **Custom UPI QR & Phone-as-Soundbox (`apps/web/src/pages/RestartPage.tsx`):** Merchants enter their own personal or business UPI ID (saved only in local git-ignored SQLite, no preset amount) plus simulated Hindi spoken payment confirmations.
 * **5-Minute Stage Playbook:** See `docs/JURY_DEMO_SCRIPT.md` for click-by-click flow, 10 hard jury Q&As, and offline fallback instructions.
 
@@ -195,7 +199,7 @@ flowchart TB
   SVC --> RUL["Insurer Rules Engine (rules.py + insurer_rules.yaml)"]
   SVC --> DB["SQLite Ledger (Merchants, Passports, Consents, Policies, Audit)"]
   SVC --> AI["Voice-to-FNOL Pipeline (ai.py)"]
-  AI -->|ZERA_AI_MODE=live| GROQ["Groq Whisper Turbo + GPT-OSS Strict JSON"]
+  AI -->|ZERA_AI_MODE=live| LLM["Gemini Primary + Groq Whisper/GPT-OSS Fallback"]
   AI -->|ZERA_AI_MODE=demo| DEMO["Deterministic Keyless Rules Fallback"]
   SVC --> RST["Shop Restart Service (Backup UPI QR + Replacement Ticket)"]
   API --> ECO["Economics & Pilot Simulator (economics.py + numbers.yaml)"]
@@ -309,7 +313,7 @@ npm run dev
 Open **`http://localhost:5173`** and click **Launch Sharma Kirana Demo** (or **Load Demo Kirana** in the sidebar).
 
 <details>
-<summary><strong>macOS / Linux Commands &amp; Optional Free Groq Key Setup</strong></summary>
+<summary><strong>macOS / Linux Commands &amp; Optional Live Gemini / Groq Key Setup</strong></summary>
 
 ```bash
 # Terminal 1 (API)
@@ -320,10 +324,10 @@ cd apps/api && python3 -m venv .venv && .venv/bin/pip install -r requirements.tx
 cd apps/web && npm install && npm run dev
 ```
 
-To enable live Hindi/Marathi/English speech-to-text & LLM extraction:
+To enable live Hindi/Marathi/English speech-to-text, FNOL extraction & Zera Sahayak chat:
 1. Copy `.env.example` to `apps/api/.env` (git-ignored).
-2. Set `ZERA_AI_MODE=live` and add your free key from `https://console.groq.com` to `GROQ_API_KEY=...`.
-3. Restart `uvicorn`; the sidebar badge turns green: `LIVE AI · Groq Whisper + GPT-OSS`.
+2. Set `ZERA_AI_MODE=live` and add `GEMINI_API_KEY=...` (primary, `gemini-3.5-flash-lite`) and/or `GROQ_API_KEY=...` (fallback + Whisper STT).
+3. Restart `uvicorn`; the header pill shows `Gemini AI` (or `Groq AI` / `Demo Rules`).
 
 </details>
 
@@ -367,7 +371,7 @@ ZERA/
 | :--- | :--- | :--- |
 | **Insurer & Claims** | Strict FNOL schema validation, Passport pre-fill, banned-words checks, audit log | Licensed general insurer underwriting, policy issuance, and `ACK-...` claim adjudication |
 | **Payments & Logistics** | Exact total disclosure, consent gating, scannable UPI QR standee, replacement ticket state | Live UPI settlement mandates, real merchant settlement feeds, and physical Soundbox courier APIs |
-| **AI & Speech** | Real Groq Whisper + GPT-OSS integration (`live` mode) + deterministic Hindi/Marathi/English rules (`demo` mode) | Never sets premiums, never determines eligibility, and never approves/denies claims |
+| **AI & Speech** | Real Gemini (`gemini-3.5-flash-lite`) primary + Groq Whisper/GPT-OSS fallback (`live` mode) + deterministic HI/MR/EN rules (`demo` mode) | Never sets premiums, never determines eligibility, and never approves/denies claims |
 | **Economics & Pilot** | Unit-tested model proving Year-1 (`(0.86) Cr`) and the 45-day pilot are **not profitable** | Confirms IRDAI corporate agent/broker route with counsel and selects fastest insurer partner |
 
 ---

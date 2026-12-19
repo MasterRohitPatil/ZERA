@@ -5,6 +5,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+.jwt_secret
 node_modules/
 dist/
 *.tsbuildinfo

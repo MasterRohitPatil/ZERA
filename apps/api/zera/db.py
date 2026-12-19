@@ -14,7 +14,7 @@ DB_PATH = Path(os.environ.get("ZERA_DB", Path(__file__).resolve().parents[1] / "
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS merchants(
   id TEXT PRIMARY KEY, shop_name TEXT, owner_name TEXT, language TEXT,
-  shop_age_months INTEGER, created_at TEXT);
+  shop_age_months INTEGER, created_at TEXT, phone TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS passports(
   id TEXT PRIMARY KEY, merchant_id TEXT, version INTEGER, shop_name TEXT,
   stock_band TEXT, device_id TEXT, created_at TEXT,
@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS audit(
 """
 
 MIGRATIONS = [
+    ("merchants", "phone", "TEXT DEFAULT ''"),
     ("passports", "upi_id", "TEXT DEFAULT ''"),
     ("passports", "seal_hash", "TEXT DEFAULT ''"),
     ("policies", "paused", "INTEGER DEFAULT 0"),

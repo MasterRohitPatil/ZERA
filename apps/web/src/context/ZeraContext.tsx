@@ -38,6 +38,7 @@ interface OnboardPayload {
   shop_age_months: number;
   stock_band: StockBand;
   device_id: string;
+  phone?: string;
 }
 
 interface ZeraContextValue {
@@ -45,7 +46,12 @@ interface ZeraContextValue {
   setLang: (l: Lang) => void;
   role: Role;
   token: string | null;
+  authReady: boolean;
+  isDemoSession: boolean;
   switchRole: (role: Role) => Promise<void>;
+  enterDemoAccount: (role: Role) => Promise<boolean>;
+  loginByIdentifier: (identifier: string) => Promise<Passport | undefined>;
+  logout: () => void;
   health: HealthInfo | null;
   passport: Passport | null;
   offerBundle: OfferBundle | null;
@@ -105,6 +111,8 @@ export function ZeraProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>("en");
   const [role, setRole] = useState<Role>("merchant");
   const [token, setToken] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [isDemoSession, setIsDemoSession] = useState(false);
 
   const [health, setHealth] = useState<HealthInfo | null>(null);
   const [passport, setPassport] = useState<Passport | null>(null);
@@ -141,17 +149,23 @@ export function ZeraProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const applyAuth = useCallback((newToken: string | null, newRole: Role) => {
+  const applyAuth = useCallback((newToken: string | null, newRole: Role, mid?: string | null, demo?: boolean) => {
     setApiToken(newToken);
     setToken(newToken);
     setRole(newRole);
+    if (typeof demo === "boolean") setIsDemoSession(demo);
     try {
       if (newToken) {
         sessionStorage.setItem("zera_token", newToken);
         sessionStorage.setItem("zera_role", newRole);
+        if (mid) sessionStorage.setItem("zera_mid", mid);
+        else sessionStorage.removeItem("zera_mid");
+        if (typeof demo === "boolean") sessionStorage.setItem("zera_demo", demo ? "1" : "0");
       } else {
         sessionStorage.removeItem("zera_token");
         sessionStorage.removeItem("zera_role");
+        sessionStorage.removeItem("zera_mid");
+        sessionStorage.removeItem("zera_demo");
       }
     } catch {
       /* ignore storage errors */
@@ -205,8 +219,26 @@ export function ZeraProvider({ children }: { children: ReactNode }) {
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to reach API");
       }
+
+      try {
+        const savedToken = sessionStorage.getItem("zera_token");
+        const savedRole = (sessionStorage.getItem("zera_role") as Role | null) ?? "merchant";
+        const savedDemo = sessionStorage.getItem("zera_demo") === "1";
+        if (savedToken) {
+          setApiToken(savedToken);
+          const me = await api.authMe();
+          applyAuth(savedToken, me.role ?? savedRole, me.merchant_id, savedDemo);
+          if (me.role === "merchant" && me.merchant_id) {
+            await syncMerchant(me.merchant_id);
+          }
+        }
+      } catch {
+        applyAuth(null, "merchant", null, false);
+      } finally {
+        setAuthReady(true);
+      }
     })();
-  }, []);
+  }, [applyAuth, syncMerchant]);
 
   async function runAction<T>(fn: () => Promise<T>): Promise<T | undefined> {
     setBusy(true);
@@ -227,18 +259,51 @@ export function ZeraProvider({ children }: { children: ReactNode }) {
     await runAction(async () => {
       const targetMid = nextRole === "merchant" ? passport?.merchant_id ?? null : null;
       const res = await api.demoToken(nextRole, targetMid);
-      applyAuth(res.access_token, res.role);
+      applyAuth(res.access_token, res.role, res.merchant_id, true);
       if (nextRole === "merchant" && res.merchant_id) {
         await syncMerchant(res.merchant_id);
       }
-      pushToast("info", `Switched role to ${nextRole.toUpperCase()}`);
+      pushToast("info", `Switched to ${nextRole.toUpperCase()} view`);
     });
+  };
+
+  const enterDemoAccount = async (targetRole: Role) => {
+    const ok = await runAction(async () => {
+      if (targetRole === "merchant") {
+        const p = await api.seedDemo();
+        if (p.access_token) applyAuth(p.access_token, "merchant", p.merchant_id, true);
+        setLatestRestart(null);
+        await syncMerchant(p.merchant_id);
+      } else {
+        const res = await api.demoToken(targetRole, null);
+        applyAuth(res.access_token, res.role, res.merchant_id, true);
+      }
+      pushToast("success", `Entered demo ${targetRole} account`);
+      return true;
+    });
+    return Boolean(ok);
+  };
+
+  const loginByIdentifier = async (identifier: string) =>
+    runAction(async () => {
+      const p = await api.login(identifier);
+      if (p.access_token) applyAuth(p.access_token, "merchant", p.merchant_id, p.merchant_id === "mer_demo_sharma");
+      setLatestRestart(null);
+      await syncMerchant(p.merchant_id);
+      pushToast("success", `Signed in to ${p.shop_name}`);
+      return p;
+    });
+
+  const logout = () => {
+    applyAuth(null, "merchant", null, false);
+    clearMerchantLocal();
+    pushToast("info", "Signed out");
   };
 
   const seedDemo = async () =>
     runAction(async () => {
       const p = await api.seedDemo();
-      if (p.access_token) applyAuth(p.access_token, "merchant");
+      if (p.access_token) applyAuth(p.access_token, "merchant", p.merchant_id, true);
       setLatestRestart(null);
       await syncMerchant(p.merchant_id);
       pushToast("success", "Loaded Sharma Kirana & General Store");
@@ -248,7 +313,7 @@ export function ZeraProvider({ children }: { children: ReactNode }) {
   const resetDemo = async () =>
     runAction(async () => {
       const p = await api.resetDemo();
-      if (p.access_token) applyAuth(p.access_token, "merchant");
+      if (p.access_token) applyAuth(p.access_token, "merchant", p.merchant_id, true);
       setLatestRestart(null);
       setAuditVerify(null);
       await syncMerchant(p.merchant_id);
@@ -277,7 +342,7 @@ export function ZeraProvider({ children }: { children: ReactNode }) {
   const onboard = async (data: OnboardPayload) =>
     runAction(async () => {
       const p = await api.onboard(data);
-      if (p.access_token) applyAuth(p.access_token, "merchant");
+      if (p.access_token) applyAuth(p.access_token, "merchant", p.merchant_id, false);
       setLatestRestart(null);
       await syncMerchant(p.merchant_id);
       pushToast("success", `Passport v1 minted for ${p.shop_name}`);
@@ -448,11 +513,11 @@ export function ZeraProvider({ children }: { children: ReactNode }) {
     });
 
   const demoSteps = [
-    { id: "load", label: "1. Load Demo Shop", done: Boolean(passport), to: "/merchant" },
-    { id: "consent", label: "2. Grant Consents", done: consents.policy_terms && consents.settlement_data, to: "/merchant/cover" },
-    { id: "policy", label: "3. Activate Cover", done: Boolean(policy), to: "/merchant/cover" },
-    { id: "ledger", label: "4. Run Deduction", done: Boolean(ledger && ledger.rows.length > 0), to: "/merchant/ledger" },
-    { id: "claim", label: "5. File Voice Claim", done: claims.length > 0, to: "/merchant/claims" },
+    { id: "load", label: "1. Load Demo Shop", done: Boolean(passport), to: "/app" },
+    { id: "consent", label: "2. Grant Consents", done: consents.policy_terms && consents.settlement_data, to: "/app/cover" },
+    { id: "policy", label: "3. Activate Cover", done: Boolean(policy), to: "/app/cover" },
+    { id: "ledger", label: "4. Run Deduction", done: Boolean(ledger && ledger.rows.length > 0), to: "/app/ledger" },
+    { id: "claim", label: "5. File Voice Claim", done: claims.length > 0, to: "/app/claims" },
     { id: "decide", label: "6. Insurer Decides", done: claims.some((c) => c.status.startsWith("insurer_")), to: "/insurer" },
     { id: "verify", label: "7. Verify Audit Chain", done: Boolean(auditVerify?.valid), to: "/console/governance" },
   ];
@@ -464,7 +529,12 @@ export function ZeraProvider({ children }: { children: ReactNode }) {
         setLang,
         role,
         token,
+        authReady,
+        isDemoSession,
         switchRole,
+        enterDemoAccount,
+        loginByIdentifier,
+        logout,
         health,
         passport,
         offerBundle,
