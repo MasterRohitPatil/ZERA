@@ -161,16 +161,36 @@ def _gemini_models() -> list[str]:
     return [primary] if primary == fallback else [primary, fallback]
 
 
-def _gemini_transcribe(audio: bytes, mime_type: str, language: str | None) -> str:
-    lang_hint = f"in language code '{language}'" if language else "in its original language (Hindi, Marathi, or English)"
+def _strip_json_fences(text: str) -> str:
+    s = (text or "").strip()
+    if s.startswith("```"):
+        s = re.sub(r"^```(?:json)?\s*", "", s, flags=re.I)
+        s = re.sub(r"\s*```$", "", s)
+    return s.strip()
+
+
+def _infer_audio_mime(filename: str) -> str:
+    ext = os.path.splitext(filename)[1].lower()
+    return {".wav": "audio/wav", ".mp3": "audio/mp3", ".m4a": "audio/mp4", ".ogg": "audio/ogg"}.get(ext, "audio/webm")
+
+
+def _gemini_transcribe_multilingual(audio: bytes, mime_type: str) -> dict:
+    prompt = (
+        "Listen carefully to this Indian shopkeeper's audio (it may be spoken in Hindi, Marathi, Hinglish, or English). "
+        "Do NOT force English if spoken in Hindi or Marathi. "
+        "Return ONLY valid JSON with keys: "
+        "detected_language (one of 'hi', 'mr', 'en'), "
+        "original_transcript (exact words spoken in original script — Devanagari for Hindi/Marathi, Latin for English), "
+        "english_transcript (accurate, plain English translation of the report)."
+    )
     body = {
         "contents": [{
             "parts": [
-                {"text": f"Transcribe this shopkeeper audio accurately {lang_hint}. Return transcript text only."},
+                {"text": prompt},
                 {"inline_data": {"mime_type": mime_type, "data": base64.b64encode(audio).decode("ascii")}},
             ],
         }],
-        "generationConfig": {"temperature": 0},
+        "generationConfig": {"temperature": 0, "responseMimeType": "application/json"},
     }
     last_exc: Exception | None = None
     for model in _gemini_models():
@@ -179,38 +199,103 @@ def _gemini_transcribe(audio: bytes, mime_type: str, language: str | None) -> st
                 f"{GEMINI_BASE}/models/{model}:generateContent",
                 params={"key": get_gemini_key()},
                 json=body,
-                timeout=30,
+                timeout=35,
             )
             r.raise_for_status()
-            return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+            raw = _strip_json_fences(r.json()["candidates"][0]["content"]["parts"][0]["text"])
+            parsed = json.loads(raw)
+            orig = str(parsed.get("original_transcript") or "").strip()
+            eng = str(parsed.get("english_transcript") or orig).strip()
+            det = str(parsed.get("detected_language") or "en").lower()
+            if det not in {"hi", "mr", "en"}:
+                det = "hi" if any("\u0900" <= ch <= "\u097f" for ch in orig) else "en"
+            return {
+                "detected_language": det,
+                "original_transcript": orig,
+                "english_transcript": eng,
+                "source": "gemini_audio",
+            }
         except Exception as exc:
             last_exc = exc
     assert last_exc is not None
     raise last_exc
 
 
-def transcribe(audio: bytes, filename: str, language: str | None) -> tuple[str, str]:
-    """Returns (transcript, source). Tries Groq Whisper first, then Gemini audio fallback."""
+def _translate_to_english(text: str) -> str:
+    if not text or not any("\u0900" <= ch <= "\u097f" for ch in text):
+        return text
+    if mode() != "live":
+        return text
+    prompt = f"Translate this Indian shopkeeper statement accurately into plain English. Return English text only.\n{text}"
+    if has_gemini_key():
+        for model in _gemini_models():
+            try:
+                r = httpx.post(
+                    f"{GEMINI_BASE}/models/{model}:generateContent",
+                    params={"key": get_gemini_key()},
+                    json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0}},
+                    timeout=20,
+                )
+                r.raise_for_status()
+                return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip() or text
+            except Exception:
+                continue
+    if has_live_key():
+        try:
+            r = httpx.post(
+                f"{GROQ_BASE}/chat/completions",
+                headers=_groq_headers(),
+                json={
+                    "model": os.environ.get("ZERA_LLM_MODEL", "openai/gpt-oss-120b"),
+                    "temperature": 0,
+                    "messages": [{"role": "user", "content": prompt}],
+                },
+                timeout=20,
+            )
+            r.raise_for_status()
+            return r.json()["choices"][0]["message"]["content"].strip() or text
+        except Exception:
+            pass
+    return text
+
+
+def transcribe_multilingual(audio: bytes, filename: str, language: str | None = None) -> dict:
+    """Auto-detects Hindi/Marathi/English speech and returns both English and original script."""
+    if mode() == "live" and has_gemini_key():
+        try:
+            res = _gemini_transcribe_multilingual(audio, _infer_audio_mime(filename))
+            if res["original_transcript"] or res["english_transcript"]:
+                return res
+        except Exception:
+            pass
     if mode() == "live" and has_live_key():
         try:
             asr_model = os.environ.get("ZERA_ASR_MODEL", "whisper-large-v3-turbo")
             data = {"model": asr_model, "response_format": "json"}
-            if language:
+            # Only pass explicit regional hint; never force English on Hindi/Marathi audio.
+            if language in {"hi", "mr"}:
                 data["language"] = language
             r = httpx.post(f"{GROQ_BASE}/audio/transcriptions", headers=_groq_headers(),
                            files={"file": (filename, audio)}, data=data, timeout=30)
             r.raise_for_status()
-            return r.json()["text"], "groq_whisper"
+            orig = r.json()["text"].strip()
+            eng = _translate_to_english(orig)
+            det = language if language in {"hi", "mr"} else ("hi" if any("\u0900" <= ch <= "\u097f" for ch in orig) else "en")
+            return {
+                "detected_language": det,
+                "original_transcript": orig,
+                "english_transcript": eng,
+                "source": "groq_whisper",
+            }
         except Exception:
             pass
-    if mode() == "live" and has_gemini_key():
-        try:
-            ext = os.path.splitext(filename)[1].lower()
-            mime = {".wav": "audio/wav", ".mp3": "audio/mp3", ".m4a": "audio/mp4", ".ogg": "audio/ogg"}.get(ext, "audio/webm")
-            return _gemini_transcribe(audio, mime, language), "gemini_audio"
-        except Exception:
-            pass
-    return "", "unavailable"
+    return {"detected_language": "en", "original_transcript": "", "english_transcript": "", "source": "unavailable"}
+
+
+def transcribe(audio: bytes, filename: str, language: str | None) -> tuple[str, str]:
+    """Backwards-compatible wrapper returning (transcript, source)."""
+    res = transcribe_multilingual(audio, filename, language)
+    return (res["english_transcript"] or res["original_transcript"]), res["source"]
 
 
 def _gemini_extract(transcript: str) -> dict:

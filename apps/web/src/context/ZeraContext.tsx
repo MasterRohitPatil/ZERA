@@ -23,6 +23,7 @@ import type {
   SettlementSeries,
   StockBand,
   TopUpRecord,
+  TranscribeResult,
 } from "../types";
 
 export interface ToastItem {
@@ -39,6 +40,11 @@ interface OnboardPayload {
   stock_band: StockBand;
   device_id: string;
   phone?: string;
+  shop_type?: string;
+  gstin?: string;
+  pan_no?: string;
+  aadhaar_no?: string;
+  shop_established?: string;
 }
 
 interface ZeraContextValue {
@@ -88,15 +94,16 @@ interface ZeraContextValue {
   saveUpi: (upiId: string) => Promise<Passport | undefined>;
   toggleConsent: (kind: "policy_terms" | "settlement_data", granted: boolean) => Promise<void>;
   dismissOffer: () => Promise<void>;
+  resetOfferNudges: () => Promise<void>;
   optIn: (totalPremium: number) => Promise<Policy | undefined>;
   cancelPolicy: () => Promise<void>;
   buyTopUp: (season: "diwali" | "monsoon", totalPremium: number) => Promise<void>;
   simulateDeduction: (settlementInr: number) => Promise<void>;
   setPause: (paused: boolean) => Promise<void>;
-  transcribeAudio: (blob: Blob, language: string) => Promise<string>;
+  transcribeAudio: (blob: Blob, language?: string) => Promise<TranscribeResult>;
   draftClaim: (transcript: string) => Promise<ClaimDraft>;
-  submitClaim: (fnol: ClaimDraft["fnol"]) => Promise<ClaimSubmitResult>;
-  replyClaim: (cid: string, message: string) => Promise<void>;
+  submitClaim: (fnol: ClaimDraft["fnol"], evidence?: import("../types").EvidenceItem[]) => Promise<ClaimSubmitResult>;
+  replyClaim: (cid: string, message: string, evidence?: import("../types").EvidenceItem[]) => Promise<void>;
   triggerRestart: () => Promise<RestartTicket | undefined>;
   simulateBackupPayment: (amountInr: number, payerLabel?: string) => Promise<void>;
   markAllRead: () => Promise<void>;
@@ -389,7 +396,16 @@ export function ZeraProvider({ children }: { children: ReactNode }) {
     await runAction(async () => {
       await api.dismissOffer(passport.merchant_id);
       await syncMerchant(passport.merchant_id);
-      pushToast("info", "Offer dismissed");
+      pushToast("info", "Seasonal offer dismissed");
+    });
+  };
+
+  const resetOfferNudges = async () => {
+    if (!passport) return;
+    await runAction(async () => {
+      await api.resetOfferNudges(passport.merchant_id);
+      await syncMerchant(passport.merchant_id);
+      pushToast("success", "Seasonal offers re-enabled");
     });
   };
 
@@ -439,10 +455,11 @@ export function ZeraProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const transcribeAudio = async (blob: Blob, language: string) => {
-    if (!passport) return "";
-    const res = await api.transcribeAudio(passport.merchant_id, blob, language);
-    return res.transcript;
+  const transcribeAudio = async (blob: Blob, language = ""): Promise<TranscribeResult> => {
+    if (!passport) {
+      return { transcript: "", english_transcript: "", original_transcript: "", detected_language: "en", source: "unavailable" };
+    }
+    return api.transcribeAudio(passport.merchant_id, blob, language);
   };
 
   const draftClaim = async (transcript: string) => {
@@ -453,9 +470,9 @@ export function ZeraProvider({ children }: { children: ReactNode }) {
     return res;
   };
 
-  const submitClaim = async (fnol: ClaimDraft["fnol"]) => {
+  const submitClaim = async (fnol: ClaimDraft["fnol"], evidence: import("../types").EvidenceItem[] = []) => {
     if (!passport) throw new Error("Load or create a Dukaan Passport first.");
-    const res = await runAction(() => api.submitClaim(passport.merchant_id, fnol));
+    const res = await runAction(() => api.submitClaim(passport.merchant_id, fnol, evidence));
     if (!res) throw new Error("Failed to submit claim");
     if (res.restart) setLatestRestart(res.restart);
     await syncMerchant(passport.merchant_id);
@@ -463,12 +480,12 @@ export function ZeraProvider({ children }: { children: ReactNode }) {
     return res;
   };
 
-  const replyClaim = async (cid: string, message: string) => {
+  const replyClaim = async (cid: string, message: string, evidence: import("../types").EvidenceItem[] = []) => {
     if (!passport) return;
     await runAction(async () => {
-      await api.replyClaim(passport.merchant_id, cid, message);
+      await api.replyClaim(passport.merchant_id, cid, message, evidence);
       await syncMerchant(passport.merchant_id);
-      pushToast("success", "Reply sent to insurer");
+      pushToast("success", evidence.length > 0 ? "Reply & document(s) sent to insurer" : "Reply sent to insurer");
     });
   };
 
@@ -571,6 +588,7 @@ export function ZeraProvider({ children }: { children: ReactNode }) {
         saveUpi,
         toggleConsent,
         dismissOffer,
+        resetOfferNudges,
         optIn,
         cancelPolicy,
         buyTopUp,

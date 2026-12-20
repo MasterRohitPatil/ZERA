@@ -64,6 +64,11 @@ class OnboardIn(BaseModel):
     stock_band: Band
     device_id: str = Field(min_length=4, max_length=40)
     phone: str = Field(default="", max_length=24)
+    shop_type: str = Field(default="Kirana & General Store", max_length=80)
+    gstin: str = Field(default="", max_length=20)
+    pan_no: str = Field(default="", max_length=16)
+    aadhaar_no: str = Field(default="", max_length=20)
+    shop_established: str = Field(default="", max_length=16)
 
 
 class PassportUpdateIn(BaseModel):
@@ -108,16 +113,29 @@ class FnolIn(BaseModel):
     description: str = Field(max_length=1000)
     estimated_loss_inr: int | None = Field(default=None, ge=0)
     confidence: float = 1.0
+    evidence: list[dict] = Field(default_factory=list)
 
 
 class ReplyIn(BaseModel):
-    message: str = Field(min_length=2, max_length=600)
+    message: str = Field(default="", max_length=600)
+    evidence: list[dict] = Field(default_factory=list)
 
 
 class InsurerDecisionIn(BaseModel):
     decision: Literal["approved", "needs_info", "declined"]
     assessed_amount_inr: int | None = Field(default=None, ge=0)
     note: str = Field(min_length=2, max_length=600)
+    reason_code: str = Field(default="", max_length=60)
+    requested_info: str = Field(default="", max_length=200)
+
+
+class TicketStatusIn(BaseModel):
+    status: Literal["requested", "dispatched", "delivered"]
+    note: str = Field(default="", max_length=240)
+
+
+class GrievanceResolveIn(BaseModel):
+    resolution_note: str = Field(min_length=3, max_length=500)
 
 
 class BackupPaymentIn(BaseModel):
@@ -233,12 +251,16 @@ def auth_me(actor: dict = Depends(auth.get_actor)):
 
 @app.post("/api/demo/seed")
 def demo_seed():
+    if not auth.demo_auth_enabled():
+        raise HTTPException(status_code=403, detail="Demo endpoints are disabled in this environment")
     p = services.seed_demo_merchant()
     return {**p, "access_token": auth.issue_token("merchant", p["merchant_id"]), "role": "merchant"}
 
 
 @app.post("/api/demo/reset")
 def demo_reset():
+    if not auth.demo_auth_enabled():
+        raise HTTPException(status_code=403, detail="Demo endpoints are disabled in this environment")
     p = services.reset_demo()
     return {**p, "access_token": auth.issue_token("merchant", p["merchant_id"]), "role": "merchant"}
 
@@ -254,6 +276,13 @@ def onboard(body: OnboardIn):
 def passport(mid: str, actor: dict = Depends(auth.get_actor)):
     auth.require_merchant_access(mid, actor)
     return services.get_passport(mid)
+
+
+@app.get("/api/merchants/{mid}/passport/kyc")
+def passport_kyc(mid: str, actor: dict = Depends(auth.get_actor)):
+    if actor.get("role") != "merchant" or actor.get("merchant_id") != mid:
+        raise HTTPException(status_code=403, detail="Only the merchant account owner can reveal personal KYC details")
+    return services.get_passport_kyc(mid)
 
 
 @app.patch("/api/merchants/{mid}/passport")
@@ -286,6 +315,12 @@ def offer(mid: str, season: str = "auto", actor: dict = Depends(auth.get_actor))
 def offer_dismiss(mid: str, actor: dict = Depends(auth.get_actor)):
     auth.require_merchant_access(mid, actor)
     return services.dismiss_offer(mid)
+
+
+@app.post("/api/merchants/{mid}/offer/reset-nudges")
+def offer_reset_nudges(mid: str, actor: dict = Depends(auth.get_actor)):
+    auth.require_merchant_access(mid, actor)
+    return services.reset_offer_nudges(mid)
 
 
 @app.post("/api/merchants/{mid}/consents")
@@ -376,10 +411,17 @@ async def transcribe(
     data = await file.read()
     if len(data) > MAX_AUDIO_BYTES:
         raise HTTPException(413, "Audio file too large (max 10 MB).")
-    text, source = ai.transcribe(data, file.filename or "audio.webm", language)
+    res = ai.transcribe_multilingual(data, file.filename or "audio.webm", language)
+    text = res["english_transcript"] or res["original_transcript"]
     if not text:
         raise HTTPException(503, "Speech-to-text unavailable. Please type your report or use a sample.")
-    return {"transcript": text, "source": source}
+    return {
+        "transcript": text,
+        "english_transcript": res["english_transcript"],
+        "original_transcript": res["original_transcript"],
+        "detected_language": res["detected_language"],
+        "source": res["source"],
+    }
 
 
 @app.post("/api/merchants/{mid}/claims/draft")
@@ -392,13 +434,15 @@ def claim_draft(mid: str, body: DraftIn, actor: dict = Depends(auth.get_actor)):
 @app.post("/api/merchants/{mid}/claims", status_code=201)
 def claim_submit(mid: str, body: FnolIn, actor: dict = Depends(auth.get_actor)):
     auth.require_merchant_access(mid, actor)
-    return services.submit_claim(mid, body.model_dump())
+    payload = body.model_dump()
+    evidence = payload.pop("evidence", [])
+    return services.submit_claim(mid, payload, evidence=evidence)
 
 
 @app.post("/api/merchants/{mid}/claims/{cid}/reply")
 def claim_reply(mid: str, cid: str, body: ReplyIn, actor: dict = Depends(auth.get_actor)):
     auth.require_merchant_access(mid, actor)
-    return services.merchant_reply_claim(mid, cid, body.message)
+    return services.merchant_reply_claim(mid, cid, body.message, body.evidence)
 
 
 @app.get("/api/merchants/{mid}/claims")
@@ -510,6 +554,13 @@ def tamper_audit(_: dict = Depends(auth.require_role("ops"))):
     return services.tamper_audit_demo()
 
 
+@app.post("/api/demo/restore-audit")
+def restore_audit(_: dict = Depends(auth.require_role("ops"))):
+    if not auth.demo_auth_enabled():
+        raise HTTPException(403, "Demo tamper restore is disabled in production")
+    return services.restore_audit_demo()
+
+
 # ---------- insurer desk (insurer role only) ----------
 @app.get("/api/insurer/claims")
 def insurer_claims(_: dict = Depends(auth.require_role("insurer"))):
@@ -518,10 +569,32 @@ def insurer_claims(_: dict = Depends(auth.require_role("insurer"))):
 
 @app.post("/api/insurer/claims/{cid}/decide")
 def insurer_decide(cid: str, body: InsurerDecisionIn, _: dict = Depends(auth.require_role("insurer"))):
-    return services.insurer_decide_claim(cid, body.decision, body.assessed_amount_inr, body.note)
+    return services.insurer_decide_claim(
+        cid, body.decision, body.assessed_amount_inr, body.note, body.reason_code, body.requested_info
+    )
 
 
-# ---------- ops portfolio (ops role only) ----------
+# ---------- ops portfolio, tickets & partner grievances ----------
 @app.get("/api/ops/portfolio")
 def ops_portfolio(_: dict = Depends(auth.require_role("ops"))):
     return services.get_ops_portfolio()
+
+
+@app.get("/api/ops/tickets")
+def ops_tickets(_: dict = Depends(auth.require_role("ops"))):
+    return services.ops_list_tickets()
+
+
+@app.post("/api/ops/tickets/{tid}/status")
+def ops_ticket_status(tid: str, body: TicketStatusIn, _: dict = Depends(auth.require_role("ops"))):
+    return services.ops_update_ticket_status(tid, body.status, body.note)
+
+
+@app.get("/api/partner/grievances")
+def partner_grievances(actor: dict = Depends(auth.require_role("ops", "insurer"))):
+    return services.partner_list_grievances(actor["role"])
+
+
+@app.post("/api/partner/grievances/{gid}/resolve")
+def partner_resolve_grievance(gid: str, body: GrievanceResolveIn, actor: dict = Depends(auth.require_role("ops", "insurer"))):
+    return services.partner_resolve_grievance(gid, body.resolution_note, actor["role"])

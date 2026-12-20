@@ -53,8 +53,14 @@ export const api = {
     stock_band: import("./types").StockBand;
     device_id: string;
     phone?: string;
+    shop_type?: string;
+    gstin?: string;
+    pan_no?: string;
+    aadhaar_no?: string;
+    shop_established?: string;
   }) => req<import("./types").Passport>("/api/merchants", { method: "POST", headers: jsonHeaders, body: JSON.stringify(body) }),
   getPassport: (mid: string) => req<import("./types").Passport>(`/api/merchants/${mid}/passport`),
+  getPassportKyc: (mid: string) => req<import("./types").PassportKyc>(`/api/merchants/${mid}/passport/kyc`),
   updatePassport: (mid: string, body: { stock_band?: string; device_id?: string }) =>
     req<import("./types").Passport>(`/api/merchants/${mid}/passport`, {
       method: "PATCH",
@@ -72,6 +78,8 @@ export const api = {
     req<import("./types").OfferBundle>(`/api/merchants/${mid}/offer?season=${encodeURIComponent(season)}`),
   dismissOffer: (mid: string) =>
     req<import("./types").OfferBundle["suppression"]>(`/api/merchants/${mid}/offer/dismiss`, { method: "POST" }),
+  resetOfferNudges: (mid: string) =>
+    req<import("./types").OfferBundle["suppression"]>(`/api/merchants/${mid}/offer/reset-nudges`, { method: "POST" }),
   getConsents: (mid: string) => req<import("./types").ConsentState>(`/api/merchants/${mid}/consents`),
   setConsent: (mid: string, kind: "policy_terms" | "settlement_data", granted: boolean) =>
     req(`/api/merchants/${mid}/consents`, { method: "POST", headers: jsonHeaders, body: JSON.stringify({ kind, granted }) }),
@@ -107,11 +115,11 @@ export const api = {
   getSettlements: (mid: string) => req<import("./types").SettlementSeries>(`/api/merchants/${mid}/settlements`),
   getPublicRules: () => req<import("./types").PublicRules>("/api/rules/public"),
   getSamples: () => req<Record<string, string>>("/api/samples"),
-  transcribeAudio: (mid: string, blob: Blob, language: string) => {
+  transcribeAudio: (mid: string, blob: Blob, language = "") => {
     const fd = new FormData();
     fd.append("file", blob, "report.webm");
-    fd.append("language", language);
-    return req<{ transcript: string; source: string }>(`/api/merchants/${mid}/claims/transcribe`, {
+    if (language) fd.append("language", language);
+    return req<import("./types").TranscribeResult>(`/api/merchants/${mid}/claims/transcribe`, {
       method: "POST",
       body: fd,
     });
@@ -122,17 +130,17 @@ export const api = {
       headers: jsonHeaders,
       body: JSON.stringify({ transcript }),
     }),
-  submitClaim: (mid: string, fnol: import("./types").ClaimDraft["fnol"]) =>
+  submitClaim: (mid: string, fnol: import("./types").ClaimDraft["fnol"], evidence: import("./types").EvidenceItem[] = []) =>
     req<import("./types").ClaimSubmitResult>(`/api/merchants/${mid}/claims`, {
       method: "POST",
       headers: jsonHeaders,
-      body: JSON.stringify(fnol),
+      body: JSON.stringify({ ...fnol, evidence }),
     }),
-  replyClaim: (mid: string, cid: string, message: string) =>
+  replyClaim: (mid: string, cid: string, message: string, evidence: import("./types").EvidenceItem[] = []) =>
     req<import("./types").ClaimRecord>(`/api/merchants/${mid}/claims/${cid}/reply`, {
       method: "POST",
       headers: jsonHeaders,
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, evidence }),
     }),
   getClaims: (mid: string) => req<import("./types").ClaimRecord[]>(`/api/merchants/${mid}/claims`),
   getTickets: (mid: string) => req<import("./types").RestartTicket[]>(`/api/merchants/${mid}/tickets`),
@@ -174,14 +182,41 @@ export const api = {
   getAllAudit: () => req<import("./types").AuditRow[]>("/api/audit/all"),
   verifyAudit: () => req<import("./types").AuditVerifyResult>("/api/audit/verify"),
   tamperAuditDemo: () => req<{ tampered_id: number; message: string }>("/api/demo/tamper-audit", { method: "POST" }),
+  restoreAuditDemo: () =>
+    req<{ restored_count: number; verify: import("./types").AuditVerifyResult }>("/api/demo/restore-audit", {
+      method: "POST",
+    }),
   insurerClaims: () => req<import("./types").ClaimRecord[]>("/api/insurer/claims"),
-  insurerDecide: (cid: string, body: { decision: "approved" | "needs_info" | "declined"; assessed_amount_inr?: number | null; note: string }) =>
+  insurerDecide: (
+    cid: string,
+    body: {
+      decision: "approved" | "needs_info" | "declined";
+      assessed_amount_inr?: number | null;
+      note: string;
+      reason_code?: string;
+      requested_info?: string;
+    }
+  ) =>
     req<import("./types").ClaimRecord>(`/api/insurer/claims/${cid}/decide`, {
       method: "POST",
       headers: jsonHeaders,
       body: JSON.stringify(body),
     }),
   opsPortfolio: () => req<import("./types").OpsPortfolio>("/api/ops/portfolio"),
+  opsTickets: () => req<import("./types").OpsTicketRow[]>("/api/ops/tickets"),
+  opsUpdateTicket: (tid: string, body: { status: "requested" | "dispatched" | "delivered"; note?: string }) =>
+    req<import("./types").OpsTicketRow>(`/api/ops/tickets/${tid}/status`, {
+      method: "POST",
+      headers: jsonHeaders,
+      body: JSON.stringify(body),
+    }),
+  partnerGrievances: () => req<import("./types").PartnerGrievanceRow[]>("/api/partner/grievances"),
+  partnerResolveGrievance: (gid: string, resolution_note: string) =>
+    req<import("./types").PartnerGrievanceRow>(`/api/partner/grievances/${gid}/resolve`, {
+      method: "POST",
+      headers: jsonHeaders,
+      body: JSON.stringify({ resolution_note }),
+    }),
   getEconomics: (daily: number, yieldPct: number, deviceCost: number, lossRate: number) =>
     req<import("./types").EconomicsData>(
       `/api/economics?daily_inr=${daily}&yield_pct=${yieldPct}&device_cost_inr=${deviceCost}&device_loss_rate_pct=${lossRate}`

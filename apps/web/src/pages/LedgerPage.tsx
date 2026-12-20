@@ -151,7 +151,7 @@ export function LedgerPage() {
                   <th className="py-2 pr-3 text-right">Settlement</th>
                   <th className="py-2 pr-3 text-right">Deduction</th>
                   <th className="py-2 pr-3 text-right">Net Credit</th>
-                  <th className="py-2 pr-3 text-right">Paid / Cap</th>
+                  <th className="py-2 pr-3 text-right">Cumulative Paid</th>
                   <th className="py-2">Status & Note</th>
                 </tr>
               </thead>
@@ -164,7 +164,9 @@ export function LedgerPage() {
                       {r.deducted_inr > 0 ? `-₹${r.deducted_inr}` : "₹0"}
                     </td>
                     <td className="py-2.5 pr-3 text-right font-bold text-emeraldbrand">₹{r.net_credit_inr.toLocaleString("en-IN")}</td>
-                    <td className="py-2.5 pr-3 text-right">₹{r.paid_total_inr.toLocaleString("en-IN")}</td>
+                    <td className="py-2.5 pr-3 text-right font-mono">
+                      ₹{r.paid_total_inr.toLocaleString("en-IN")} <span className="text-stone-400">/ ₹{total.toLocaleString("en-IN")}</span>
+                    </td>
                     <td className="py-2.5">
                       <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold uppercase text-stone-700">
                         {r.status}
@@ -177,6 +179,18 @@ export function LedgerPage() {
             </table>
           </div>
         )}
+      </div>
+      {/* Linear Demo Flow Navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white px-5 py-3.5 text-xs">
+        <Link to="/app/cover" className="font-semibold text-stone-600 hover:text-[#1B4332]">
+          ← 3. Cover &amp; Consent
+        </Link>
+        <Link
+          to="/app/claims"
+          className="rounded-xl bg-[#1B4332] px-4 py-2 font-semibold text-white hover:bg-[#143326]"
+        >
+          Next: 5. Voice Claim →
+        </Link>
       </div>
     </div>
   );

@@ -454,7 +454,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </button>
                   {bellOpen && (
                     <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-stone-200 bg-white p-3 shadow-lg">
-                      <div className="mb-2 flex items-center justify-between">
+                      <div className="mb-1 flex items-center justify-between">
                         <span className="text-xs font-bold text-[#1C1917]">Notifications</span>
                         <button
                           type="button"
@@ -463,6 +463,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                         >
                           Mark read
                         </button>
+                      </div>
+                      <div className="mb-2 rounded-lg bg-[#F5F3EE] px-2 py-1 text-[10px] font-medium text-stone-600">
+                        Channels: In-App · SMS · WhatsApp · Soundbox Voice (prod)
                       </div>
                       <div className="max-h-64 space-y-1.5 overflow-y-auto">
                         {notifications.items.length === 0 ? (

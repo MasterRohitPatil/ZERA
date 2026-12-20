@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MasterRohitPatil/ZERA"><img src="https://img.shields.io/badge/GitHub-MasterRohitPatil%2FZERA-071A33?style=for-the-badge&logo=github" alt="GitHub Repository" /></a>
-  <img src="https://img.shields.io/badge/Zero%20API%20Key-Demo%20Mode%20Default-0F766E?style=for-the-badge" alt="Runs Without API Key" />
-  <img src="https://img.shields.io/badge/Live%20AI-Gemini%20%2B%20Groq%20Fallback-00A8E8?style=for-the-badge" alt="Gemini + Groq Live Ready" />
-  <img src="https://img.shields.io/badge/Guardrails-IRDAI%20%26%20DPDP-1E293B?style=for-the-badge" alt="IRDAI and DPDP Guardrails" />
-  <img src="https://img.shields.io/badge/Pytest-58%20Invariants%20Passing-16A34A?style=for-the-badge" alt="Pytest Verified" />
+  <a href="https://github.com/MasterRohitPatil/ZERA"><img src="https://img.shields.io/badge/GitHub-MasterRohitPatil%2FZERA-1B4332?style=for-the-badge&logo=github" alt="GitHub Repository" /></a>
+  <img src="https://img.shields.io/badge/Zero%20API%20Key-Demo%20Mode%20Default-2D6A4F?style=for-the-badge" alt="Runs Without API Key" />
+  <img src="https://img.shields.io/badge/Live%20AI-Gemini%20%2B%20Groq%20Fallback-B45309?style=for-the-badge" alt="Gemini + Groq Live Ready" />
+  <img src="https://img.shields.io/badge/Guardrails-IRDAI%20%26%20DPDP-1C1917?style=for-the-badge" alt="IRDAI and DPDP Guardrails" />
+  <img src="https://img.shields.io/badge/Pytest-67%20Invariants%20Passing-1B4332?style=for-the-badge" alt="Pytest Verified" />
 </p>
 
 <p align="center">
@@ -26,9 +26,9 @@
 
 ### 4-Screen Visual Index (Multi-Page App Preview)
 
-| [Act 1 · Explicit Cover & DPDP Consent](#act-1--explicit-daily-cover--real-time-dpdp-consent-merchantcover) | [Act 2 · Multilingual Voice FNOL Studio](#act-2--vernacular-voice-to-fnol-studio--dukaan-passport-merchantclaims) | [Act 3 · Counter Backup UPI QR Standee](#act-3--day-0-counter-backup-upi-qr--hardware-dispatch-merchantrestart) | [Act 4 · Unit Economics & Break-Even](#act-4--live-unit-economics--break-even-console-consoleeconomics) |
+| [Act 1 · Dukaan Passport & Masked KYC](#act-1--dukaan-restart-passport--server-side-masked-kyc-apppassport) | [Act 2 · Live Gemini Voice Claim Studio](#act-2--live-gemini-voice-claim-studio--passport-prefill-appclaims) | [Act 3 · Licensed Insurer Claims Desk](#act-3--licensed-insurer-claims-desk--5-stage-timeline-insurer) | [Act 4 · Paytm Ops Portfolio & ₹0 Float](#act-4--paytm-ops-portfolio-live-funnel--watchtower-consoleportfolio) |
 | :---: | :---: | :---: | :---: |
-| [<img src="docs/screenshots/01-cover-and-dpdp-consent.png" alt="Cover and DPDP Consent preview" width="220" />](#act-1--explicit-daily-cover--real-time-dpdp-consent-merchantcover) | [<img src="docs/screenshots/02-voice-claim-fnol-studio.png" alt="Voice Claim Studio preview" width="220" />](#act-2--vernacular-voice-to-fnol-studio--dukaan-passport-merchantclaims) | [<img src="docs/screenshots/03-shop-restart-backup-qr.png" alt="Shop Restart QR preview" width="220" />](#act-3--day-0-counter-backup-upi-qr--hardware-dispatch-merchantrestart) | [<img src="docs/screenshots/04-economics-and-pilot-console.png" alt="Economics Console preview" width="220" />](#act-4--live-unit-economics--break-even-console-consoleeconomics) |
+| [<img src="docs/screenshots/01-dukaan-passport-kyc.jpg" alt="Dukaan Restart Passport preview" width="220" />](#act-1--dukaan-restart-passport--server-side-masked-kyc-apppassport) | [<img src="docs/screenshots/02-voice-claim-gemini.jpg" alt="Live Gemini Voice Claim preview" width="220" />](#act-2--live-gemini-voice-claim-studio--passport-prefill-appclaims) | [<img src="docs/screenshots/03-insurer-claims-desk.jpg" alt="Insurer Claims Desk preview" width="220" />](#act-3--licensed-insurer-claims-desk--5-stage-timeline-insurer) | [<img src="docs/screenshots/04-ops-portfolio-watchtower.png" alt="Paytm Ops Portfolio preview" width="220" />](#act-4--paytm-ops-portfolio-live-funnel--watchtower-consoleportfolio) |
 
 ---
 
@@ -49,44 +49,45 @@ Kirana and small retail merchants on Paytm QR/Soundbox earn in small daily cashf
 
 ## 🎬 4-Act Visual Product Walkthrough
 
-### Act 1 · Explicit Daily Cover & Real-Time DPDP Consent (`/merchant/cover`)
+### Act 1 · Dukaan Restart Passport & Server-Side Masked KYC (`/app/passport`)
 
 <p align="center">
-  <img src="docs/screenshots/01-cover-and-dpdp-consent.png" alt="Zera Cover Offer and DPDP Consent Page" width="100%" />
+  <img src="docs/screenshots/01-dukaan-passport-kyc.jpg" alt="Zera Dukaan Restart Passport with server-side masked KYC" width="100%" />
 </p>
 
 | Design Choice | What Judges & Merchants See | Verified Behaviour |
 | :--- | :--- | :--- |
-| **3-Tier Insurer-Fixed Plans** | `Low ₹10/d (₹3,650)` · `Mid ₹20/d (₹7,300)` · `High ₹30/d (₹10,950)` | Daily equivalent, full 365-day total, and sum insured (`₹50k / ₹1.5L / ₹4L`) carry equal visual weight—never hidden behind "₹20/day" framing alone. |
-| **Separate Unticked Consents** | Box 1: Policy Terms (required) · Box 2: DPDP Settlement Data (optional) | Both start unticked. Ticking Box 2 unlocks the consented activity band (`MID · ₹3,455/day`) and 30-day QR chart; 1-tap withdrawal re-locks data immediately. |
-| **Respectful Nudge Hygiene** | Seasonal prompt with `Ignore / Not now (0/2)` | Ignoring twice automatically suppresses proactive nudges while keeping voluntary opt-in open. |
+| **Linear `1 → 6` Jury Flow** | Numbered collapsible sidebar (*Dashboard → Passport → Cover → Ledger → Claim → Restart*) | Guides merchants and evaluators cleanly through the full insurance + restart journey. |
+| **Server-Side KYC Masking** | Mobile, GSTIN, PAN & Aadhaar masked by default (`Reveal Personal Details` is owner-only) | UIDAI-compliant: stores **only the last 4 digits** of Aadhaar; Ops/Insurer receive `403` on reveal. |
+| **Versioned Passport & Verification QR** | Shop identity, Soundbox ID, selected tier (`₹20/d · ₹7,300/yr · ACTIVE`), operating-since date | Updating stock category creates `v+1`; plain-text QR displays shop verification details on any mobile scanner. |
 
 ---
 
-### Act 2 · Vernacular Voice-to-FNOL Studio & Dukaan Passport (`/merchant/claims`)
+### Act 2 · Live Gemini Voice Claim Studio & Passport Pre-Fill (`/app/claims`)
 
 <p align="center">
-  <img src="docs/screenshots/02-voice-claim-fnol-studio.png" alt="Zera AI Voice Claim Studio and FNOL Prefill" width="100%" />
+  <img src="docs/screenshots/02-voice-claim-gemini.jpg" alt="Zera Live Gemini Voice Claim Studio and FNOL Prefill" width="100%" />
 </p>
 
 | Design Choice | What Judges & Merchants See | Verified Behaviour |
 | :--- | :--- | :--- |
-| **Voice + Multilingual Samples** | Live `Record Voice` (`MediaRecorder` → Groq Whisper) + HI / MR / EN chips | Works out of the box with 4 realistic loss scenarios or real browser audio; transcript stays editable before extraction. |
-| **Passport Pre-Fill + AI Guardrail** | Locked shop/device facts alongside `extractor: groq_llm` (`95%` confidence) | Dukaan Passport `v1` auto-fills `Sharma Kirana & General Store`, `SB-NSK-40821`, and `₹1,50,000` sum insured; reports below `0.75` confidence flag human review. |
-| **Insurer Acknowledgement Only** | Official receipt `ACK-9D8273FF` + 3-stage tracker + FNOL history table | Explicitly states the **insurer alone reviews and decides claims**—zero promise of instant payout. |
+| **Multilingual Auto-Detect + Default English View** | `English (Default) | Regional Script (हिंदी / मराठी)` toggle + `Record voice` mic | **Gemini (`gemini-3.5-flash-lite`)** auto-detects HI/MR/EN speech without forcing English; defaults to clean English transcript. |
+| **Passport Pre-Fill + Guardrails** | Locked shop/device facts alongside `gemini_llm` (`95%` confidence) + editable `Date of loss` | Strict checks reject future/pre-policy dates (`422`), duplicate active claims (`409`), and flag `< 0.75` confidence for review. |
+| **Evidence & Action-Needed Replies** | Optional attachment chips (*Damage Photo, Police FIR, Stock Bill*) on filing and info-request replies | Uploaded documents flow directly onto the claim card and Insurer Claims Desk; **no** "instant payout" claims. |
 
 ---
 
-### Act 3 · Day-0 Counter Backup UPI QR & Hardware Dispatch (`/merchant/restart`)
+### Act 3 · Licensed Insurer Claims Desk & 5-Stage Timeline (`/insurer`)
 
 <p align="center">
-  <img src="docs/screenshots/03-shop-restart-backup-qr.png" alt="Zera Shop Restart Backup UPI QR Standee and Soundbox Replacement Ticket" width="100%" />
+  <img src="docs/screenshots/03-insurer-claims-desk.jpg" alt="Zera Licensed Insurer Claims Desk with 5-stage timeline and risk flags" width="100%" />
 </p>
 
 | Design Choice | What Judges & Merchants See | Verified Behaviour |
 | :--- | :--- | :--- |
-| **Scannable Counter UPI Standee** | Vector `QRCodeSVG` + `zera.demo.mer_demo_sharma@paytm` + Full-Screen modal | Triggered automatically when filing a `device_theft` / `device_damage` claim (or standalone emergency request) so counter collections keep running on Day 0. |
-| **Honest Logistics Tracker** | Ticket `tkt_010f560832` across 3 transparent fulfillment stages | Shows `2–5 working days` ETA alongside the explicit caveat: *"Timing depends on Paytm service capacity in your area."* |
+| **5-Stage Live Timeline & Historical ETA** | `1. Claim Filed → 2. Passport Verified → 3. Insurer Review → 4. Decision → 5. Payout / UTR` | Transparent stage tracker with `30d SLA` IRDAI countdown and rough historical estimates (never guaranteed). |
+| **Underwriter Risk Signals & Final Lock** | Early-loss (`≤7d`), high-ratio (`>80%`), and repeat-device alerts + `Passport SHA-256 Seal Valid` | Approval is capped at active cover limit, generates `UTR-INS-...`, and locks atomically (`409` on repeat decision). |
+| **Structured Info-Request & GRO Desk** | Exact *What Info Is Needed* + *Reason* fields + **Insurer GRO Grievance Desk** below | Merchant sees an amber **Action Needed** box with file upload; escalated complaints resolve end-to-end. |
 
 ---
 
@@ -128,13 +129,14 @@ Kirana and small retail merchants on Paytm QR/Soundbox earn in small daily cashf
 
 ### What's New in Zera v2 (Jury-Ready Upgrade)
 
-* **Signed JWT Auth, Persistent Session & Strict Guards (`apps/api/zera/auth.py`):** HMAC-SHA256 bearer tokens (with persistent local `.jwt_secret` across restarts) enforce `merchant`, `insurer`, and `ops` boundaries (`401` unauthenticated, `403` cross-merchant or unauthorized role access), paired with `POST /api/auth/login` (phone or Merchant ID), `RequireAuth` redirects in `apps/web/src/App.tsx`, and a 1-click sandbox switcher (disableable via `ZERA_DEMO_AUTH=false`).
-* **Gemini Primary + Groq Fallback AI Chain (`apps/api/zera/ai.py`):** Extraction & **Zera Sahayak** chat run **Gemini (`gemini-3.5-flash-lite`) → `gemini-3-flash-preview` → Groq (`openai/gpt-oss-120b` / `20b`) → deterministic `demo_rules` fallback**; audio STT runs Groq Whisper → Gemini audio.
-* **Linear `1 → 6` Calm Editorial Redesign (`apps/web/src/components/AppShell.tsx`):** Warm ivory (`#FAF9F6`) + forest green (`#1B4332`) palette with `DM Sans` + `IBM Plex Mono`, collapsible numbered sidebar for stage walkthroughs, color-coded role pills, and guided voice input helper box.
-* **Zera Sahayak Guardrailed Chat (`apps/web/src/components/SahayakDrawer.tsx`):** Blocks discount/approval prompt injections in English, Hindi & Marathi before calling any LLM and scrubs banned words from outputs.
-* **Tamper-Evident SHA-256 Hash-Chained Audit (`apps/api/zera/db.py`):** Every audit record chains `prev_hash → row_hash` with a live **Verify Audit Chain** button (and Ops-only demo tamper test). *Called tamper-evident, not blockchain.*
-* **Custom UPI QR & Phone-as-Soundbox (`apps/web/src/pages/RestartPage.tsx`):** Merchants enter their own personal or business UPI ID (saved only in local git-ignored SQLite, no preset amount) plus simulated Hindi spoken payment confirmations.
-* **5-Minute Stage Playbook:** See `docs/JURY_DEMO_SCRIPT.md` for click-by-click flow, 10 hard jury Q&As, and offline fallback instructions.
+* **Signed JWT Auth, Persistent Session & Strict Guards (`apps/api/zera/auth.py`):** HMAC-SHA256 bearer tokens (with persistent local `.jwt_secret` across restarts) enforce `merchant`, `insurer`, and `ops` boundaries (`401` unauthenticated, `403` cross-merchant or unauthorized role access), paired with `POST /api/auth/login` (unique phone or Merchant ID), `RequireAuth` redirects in `apps/web/src/App.tsx`, and a 1-click sandbox switcher (disableable via `ZERA_DEMO_AUTH=false`).
+* **Server-Side KYC Masking & UIDAI Aadhaar Hygiene (`apps/api/zera/services.py`):** Masks Mobile, GSTIN, PAN, and Aadhaar server-side; stores **only the last 4 digits** of Aadhaar; restricts reveal to the merchant owner (`GET /api/merchants/{mid}/passport/kyc`).
+* **Gemini Primary + Groq Fallback AI Chain (`apps/api/zera/ai.py`):** Auto-detects HI/MR/EN speech and defaults claim transcript to English (with regional script toggle); **Gemini (`gemini-3.5-flash-lite`) → `gemini-3-flash-preview` → Groq (`openai/gpt-oss-120b` / `20b` + Whisper) → deterministic `demo_rules` fallback**.
+* **Live 5-Stage Claim Timeline, Info-Request Attachments & Cover Validation:** Shows stage progress, rough historical ETA, IRDAI `30d SLA`, risk signals, date/duplicate/cover-cap validation, atomic final-decision locking (`UTR-INS-...`), and **document upload directly inside merchant info-request replies**.
+* **Actor-Attributed Audit Chain + Reversible Tamper Demo (`apps/api/zera/db.py`):** Every audit record hashes and displays `actor_role` + `actor_id` (`merchant` / `insurer` / `ops`) with **`Verify` → `Simulate Tampering` → `Restore Clean Chain`**. *Called tamper-evident, not blockchain.*
+* **Ops Watchtower, Ticket & Grievance Queues (`apps/web/src/pages/OpsPortfolioPage.tsx`):** Live conversion funnel, `₹0` claims float & premium remittance (`collected = remitted`), **Process & Delay Watchtower**, Soundbox dispatch queue (`requested → dispatched → delivered`), and merchant grievance resolution.
+* **IRDAI Standard Product Disclosures & Smooth Onboarding:** Shows **Bharat Sookshma Udyam Suraksha (BSUS)** base product, mock UIN, **18% GST breakdown**, **15-day free-look**, pro-rata cancel notice, and minimal onboarding (*GSTIN optional for small/non-GST shops*).
+* **Zera Sahayak Voice & Reply Language (`apps/web/src/components/SahayakDrawer.tsx`):** Independent `EN | हिं | मर` reply switcher + mic voice input + prompt-injection guardrails blocking discounts/approvals before any LLM call.
 
 ### 5 Structural Business Positives (Why Only Paytm Wins Here)
 
@@ -152,10 +154,10 @@ Kirana and small retail merchants on Paytm QR/Soundbox earn in small daily cashf
   <img src="docs/assets/zera-market-funnel.svg" alt="Zera market funnel and 3-year operating contribution" width="100%" />
 </p>
 
-### Act 4 · Live Unit Economics & Break-Even Console (`/console/economics`)
+### Act 4 · Paytm Ops Portfolio, Live Funnel & Watchtower (`/console/portfolio`)
 
 <p align="center">
-  <img src="docs/screenshots/04-economics-and-pilot-console.png" alt="Zera Unit Economics and Break-Even Console" width="100%" />
+  <img src="docs/screenshots/04-ops-portfolio-watchtower.png" alt="Zera Paytm Ops Portfolio with live conversion funnel and remittance" width="100%" />
 </p>
 
 All figures come from `numbers.yaml` (tagged `sourced` vs `assumption`) and are unit-tested in `apps/api/tests/test_economics.py`:
@@ -270,9 +272,9 @@ stateDiagram-v2
 
 ---
 
-## 🧪 45-Day Randomized Pilot & Kill Metrics
+## 🧪 45-Day Randomized Pilot & Kill Metrics *(Simulated Hypotheses / Targets)*
 
-> **Badge:** `SYNTHETIC COHORT SIMULATION` (`data/pilot_cohort_synthetic.json`) — `8,000` invited tier-2 merchants across **Nashik, Indore, and Nagpur** randomised `1:1` to test whether our X-factor beats basic cover on real behavioural outcomes.
+> **Badge:** `SIMULATED COHORT HYPOTHESIS` (`data/pilot_cohort_synthetic.json`) — these figures are **not** measured live results; they model a proposed `8,000`-merchant randomized pilot across **Nashik, Indore, and Nagpur** to evaluate whether our X-factor beats basic cover.
 
 | Metric | Control: Basic Daily Cover (`n=4,000`) | Treatment: Restart Passport + Backup QR (`n=4,000`) | Kill / X-Factor Rule |
 | :--- | :---: | :---: | :--- |
@@ -369,9 +371,10 @@ ZERA/
 
 | Area | What Is Real in This Repo | What Is Mocked / Open for Production |
 | :--- | :--- | :--- |
-| **Insurer & Claims** | Strict FNOL schema validation, Passport pre-fill, banned-words checks, audit log | Licensed general insurer underwriting, policy issuance, and `ACK-...` claim adjudication |
-| **Payments & Logistics** | Exact total disclosure, consent gating, scannable UPI QR standee, replacement ticket state | Live UPI settlement mandates, real merchant settlement feeds, and physical Soundbox courier APIs |
+| **Insurer & Claims** | Strict FNOL validation (dates, duplicates, cover-limit cap), server-side KYC masking, actor-attributed hash-chained audit, reversible tamper demo, Ops ticket & GRO grievance queues | Licensed general insurer underwriting on top of **Bharat Sookshma Udyam Suraksha (BSUS)**, real surveyor dispatch & bank UTR settlement |
+| **Payments & Logistics** | Exact total + 18% GST breakdown, 15-day free-look, consent gating, scannable UPI QR standee, Soundbox replacement dispatch queue | Live RBI e-mandate / settlement deduction rail, real merchant settlement feeds, physical Soundbox courier APIs |
 | **AI & Speech** | Real Gemini (`gemini-3.5-flash-lite`) primary + Groq Whisper/GPT-OSS fallback (`live` mode) + deterministic HI/MR/EN rules (`demo` mode) | Never sets premiums, never determines eligibility, and never approves/denies claims |
+| **Known Prototype Limits** | Demo login uses phone-only MVP (no OTP/SMS gateway yet); evidence upload stores metadata only; regional UI translation covers key flows (nav, voice guide, Sahayak) rather than every string | Production adds Paytm SSO/OTP, encrypted India-region object storage, full vernacular localization, and Postgres + CI |
 | **Economics & Pilot** | Unit-tested model proving Year-1 (`(0.86) Cr`) and the 45-day pilot are **not profitable** | Confirms IRDAI corporate agent/broker route with counsel and selects fastest insurer partner |
 
 ---

@@ -18,6 +18,11 @@ export interface Passport {
   shop_name: string;
   owner_name: string;
   phone?: string;
+  shop_type?: string;
+  gstin?: string;
+  pan_no?: string;
+  aadhaar_no?: string;
+  shop_established?: string;
   language: Lang;
   shop_age_months?: number;
   stock_band: StockBand;
@@ -28,6 +33,29 @@ export interface Passport {
   created_at: string;
   access_token?: string;
   role?: Role;
+  kyc_masked?: boolean;
+}
+
+export interface PassportKyc {
+  merchant_id: string;
+  phone: string;
+  gstin: string;
+  pan_no: string;
+  aadhaar_no: string;
+  aadhaar_note: string;
+}
+
+export interface EvidenceItem {
+  name: string;
+  kind: string;
+}
+
+export interface TranscribeResult {
+  transcript: string;
+  english_transcript: string;
+  original_transcript: string;
+  detected_language: string;
+  source: string;
 }
 
 export interface Offer {
@@ -205,6 +233,12 @@ export interface ClaimSubmitResult {
   restart: RestartTicket | null;
 }
 
+export interface StageStep {
+  key: string;
+  label: string;
+  state: "done" | "active" | "action_required" | "pending" | "declined";
+}
+
 export interface ClaimRecord {
   id: string;
   merchant_id: string;
@@ -213,6 +247,18 @@ export interface ClaimRecord {
   status: string;
   insurer_ref: string;
   created_at: string;
+  evidence?: EvidenceItem[];
+  payout_utr?: string;
+  reason_code?: string;
+  requested_info?: string;
+  request_reason?: string;
+  stage_tracker?: StageStep[];
+  estimated_time_note?: string;
+  delay_status?: "on_track" | "waiting_merchant" | "delayed" | "completed";
+  hours_in_process?: number;
+  sla_days_remaining?: number;
+  max_cover_inr?: number;
+  fraud_flags?: string[];
   events?: ClaimEvent[];
   passport?: {
     shop_name: string;
@@ -233,6 +279,8 @@ export interface AuditRow {
   created_at: string;
   prev_hash?: string;
   row_hash?: string;
+  actor_role?: string;
+  actor_id?: string;
 }
 
 export interface AuditVerifyResult {
@@ -290,6 +338,11 @@ export interface CertificateData {
   topups: TopUpRecord[];
   insurer: string;
   product: string;
+  uin?: string;
+  base_product_ref?: string;
+  free_look_days?: number;
+  pro_rata_note?: string;
+  gst_breakdown?: { gst_rate_pct: number; base_inr: number; gst_inr: number; total_inr: number } | null;
   disclaimer: string;
 }
 
@@ -314,6 +367,39 @@ export interface OpsPortfolio {
     sahayak_guardrails_triggered: number;
     simulated_deductions_inr: number;
   };
+  live_funnel?: {
+    onboarded: number;
+    consented_terms: number;
+    active_policies: number;
+    claims_filed: number;
+    claims_approved: number;
+  };
+  premium_remittance?: {
+    collected_inr: number;
+    remitted_to_insurer_inr: number;
+    held_by_paytm_inr: number;
+  };
+  live_merchants?: Array<{
+    merchant_id: string;
+    shop_name: string;
+    owner_name: string;
+    stock_band: string;
+    device_id: string;
+    policy_status: string;
+    paid_inr: number;
+    total_premium_inr: number;
+    claims_count: number;
+  }>;
+  process_tracker?: Array<{
+    kind: "claim" | "ticket";
+    ref: string;
+    shop_name: string;
+    stage: string;
+    status: string;
+    eta_note: string;
+    delay_status: "on_track" | "waiting_merchant" | "delayed" | "completed";
+    hours_elapsed: number;
+  }>;
   synthetic_pilot_cohort: {
     active_policies: number;
     annualised_gwp_cr: number;
@@ -393,6 +479,32 @@ export interface SettlementSeries {
     amount_inr: number;
     txn_count: number;
   }>;
+}
+
+export interface OpsTicketRow {
+  id: string;
+  merchant_id: string;
+  shop_name?: string;
+  owner_name?: string;
+  claim_id?: string | null;
+  kind: string;
+  status: string;
+  detail: { device_id?: string; eta_working_days?: [number, number]; eta_note?: string; ops_note?: string };
+  created_at: string;
+}
+
+export interface PartnerGrievanceRow {
+  id: string;
+  merchant_id: string;
+  shop_name?: string;
+  owner_name?: string;
+  category: string;
+  subject: string;
+  description: string;
+  status: string;
+  escalation_level: number;
+  resolution_note: string;
+  created_at: string;
 }
 
 export interface PublicRules {

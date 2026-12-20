@@ -10,18 +10,35 @@ export function LoginPage() {
   const { busy, loginByIdentifier, onboard, enterDemoAccount } = useZera();
 
   const [tab, setTab] = useState<"signin" | "register" | "partner">(
-    params.get("mode") === "register" ? "register" : "signin"
+    params.get("mode") === "register"
+      ? "register"
+      : params.get("mode") === "partner"
+        ? "partner"
+        : "signin"
   );
   const [identifier, setIdentifier] = useState("");
 
   // Register form
+  const curYear = new Date().getFullYear();
   const [shopName, setShopName] = useState("");
   const [ownerName, setOwnerName] = useState("");
+  const [shopType, setShopType] = useState("Kirana & General Store");
   const [phone, setPhone] = useState("");
   const [merchantLang, setMerchantLang] = useState<Lang>("en");
-  const [ageMonths, setAgeMonths] = useState(12);
+  const [estYear, setEstYear] = useState(curYear - 1);
+  const [estMonth, setEstMonth] = useState(6);
+  const [estDay, setEstDay] = useState("");
+  const [gstin, setGstin] = useState("");
+  const [panNo, setPanNo] = useState("");
+  const [aadhaarNo, setAadhaarNo] = useState("");
+  const [showOptionalKyc, setShowOptionalKyc] = useState(false);
   const [band, setBand] = useState<StockBand>("mid");
   const [deviceId, setDeviceId] = useState("SB-");
+
+  const computedAgeMonths = Math.max(
+    0,
+    (curYear - estYear) * 12 + (new Date().getMonth() + 1 - estMonth)
+  );
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
@@ -31,12 +48,18 @@ export function LoginPage() {
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
+    const estStr = `${estYear}-${String(estMonth).padStart(2, "0")}${estDay ? `-${String(estDay).padStart(2, "0")}` : ""}`;
     const res = await onboard({
       shop_name: shopName,
       owner_name: ownerName,
+      shop_type: shopType,
       phone,
+      gstin,
+      pan_no: panNo,
+      aadhaar_no: aadhaarNo,
+      shop_established: estStr,
       language: merchantLang,
-      shop_age_months: ageMonths,
+      shop_age_months: computedAgeMonths,
       stock_band: band,
       device_id: deviceId,
     });
@@ -169,30 +192,109 @@ export function LoginPage() {
                   />
                 </label>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-xs font-semibold text-stone-700">
-                  Shop age (months)
+              <div className="rounded-xl border border-stone-200 bg-[#FAF9F6] p-3 space-y-2">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-stone-700">Shop opened (Year &amp; Month)</span>
+                  <span className={computedAgeMonths >= 3 ? "font-bold text-[#1B4332]" : "font-bold text-red-700"}>
+                    {computedAgeMonths} mo · {computedAgeMonths >= 3 ? "Eligible" : "Needs 3+ mo"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <select
+                    value={estYear}
+                    onChange={(e) => setEstYear(Number(e.target.value))}
+                    className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs"
+                  >
+                    {Array.from({ length: 40 }, (_, i) => curYear - i).map((yr) => (
+                      <option key={yr} value={yr}>{yr}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={estMonth}
+                    onChange={(e) => setEstMonth(Number(e.target.value))}
+                    className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs"
+                  >
+                    {["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((m, idx) => (
+                      <option key={m} value={idx + 1}>{m}</option>
+                    ))}
+                  </select>
                   <input
                     type="number"
-                    min={0}
-                    max={600}
-                    value={ageMonths}
-                    onChange={(e) => setAgeMonths(Number(e.target.value))}
-                    className="mt-1 w-full rounded-xl border border-stone-300 bg-[#FAF9F6] px-3 py-2 text-sm tabular-nums focus:border-[#1B4332] focus:bg-white focus:outline-none"
+                    min={1}
+                    max={31}
+                    value={estDay}
+                    onChange={(e) => setEstDay(e.target.value)}
+                    placeholder="Day (opt)"
+                    className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs"
                   />
-                </label>
-                <label className="block text-xs font-semibold text-stone-700">
-                  Language
-                  <select
-                    value={merchantLang}
-                    onChange={(e) => setMerchantLang(e.target.value as Lang)}
-                    className="mt-1 w-full rounded-xl border border-stone-300 bg-[#FAF9F6] px-3 py-2 text-sm focus:border-[#1B4332] focus:bg-white focus:outline-none"
-                  >
-                    <option value="en">English</option>
-                    <option value="hi">Hindi (हिंदी)</option>
-                    <option value="mr">Marathi (मराठी)</option>
-                  </select>
-                </label>
+                </div>
+              </div>
+              <div className="rounded-xl border border-stone-200 bg-[#FAF9F6]">
+                <button
+                  type="button"
+                  onClick={() => setShowOptionalKyc((v) => !v)}
+                  className="flex w-full items-center justify-between px-3 py-2.5 text-left text-xs font-semibold text-stone-700 hover:text-[#1B4332]"
+                >
+                  <span>+ Optional Shop Type &amp; KYC <span className="font-normal text-stone-500">(GSTIN not required for small/street shops)</span></span>
+                  <span>{showOptionalKyc ? "−" : "+"}</span>
+                </button>
+                {showOptionalKyc && (
+                  <div className="space-y-2.5 border-t border-stone-200 p-3">
+                    <label className="block text-xs font-semibold text-stone-700">
+                      Shop type
+                      <select
+                        value={shopType}
+                        onChange={(e) => setShopType(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs focus:border-[#1B4332] focus:outline-none"
+                      >
+                        {[
+                          "Kirana & General Store",
+                          "Medical / Pharmacy",
+                          "Clothing & Garments",
+                          "Electronics & Mobile",
+                          "Hardware & Electricals",
+                          "Bakery / Sweet Shop",
+                          "Stationery & Books",
+                          "Other Small Retail",
+                        ].map((st) => (
+                          <option key={st} value={st}>{st}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block text-xs font-semibold text-stone-700">
+                      Language
+                      <select
+                        value={merchantLang}
+                        onChange={(e) => setMerchantLang(e.target.value as Lang)}
+                        className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs focus:border-[#1B4332] focus:outline-none"
+                      >
+                        <option value="en">English</option>
+                        <option value="hi">Hindi (हिंदी)</option>
+                        <option value="mr">Marathi (मराठी)</option>
+                      </select>
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      <input
+                        value={gstin}
+                        onChange={(e) => setGstin(e.target.value)}
+                        placeholder="GSTIN (opt)"
+                        className="rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 font-mono text-[11px] uppercase focus:border-[#1B4332] focus:outline-none"
+                      />
+                      <input
+                        value={panNo}
+                        onChange={(e) => setPanNo(e.target.value)}
+                        placeholder="PAN (opt)"
+                        className="rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 font-mono text-[11px] uppercase focus:border-[#1B4332] focus:outline-none"
+                      />
+                      <input
+                        value={aadhaarNo}
+                        onChange={(e) => setAadhaarNo(e.target.value)}
+                        placeholder="Aadhaar (last 4)"
+                        className="rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 font-mono text-[11px] focus:border-[#1B4332] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
               <div>
                 <span className="block text-xs font-semibold text-stone-700 mb-1.5">Rough stock band</span>

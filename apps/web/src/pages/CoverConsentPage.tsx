@@ -18,6 +18,7 @@ export function CoverConsentPage() {
     seedDemo,
     toggleConsent,
     dismissOffer,
+    resetOfferNudges,
     optIn,
     cancelPolicy,
     buyTopUp,
@@ -160,7 +161,15 @@ export function CoverConsentPage() {
 
             <div className="flex items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs text-stone-700">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-navy" />
-              <span>{offer.notice}</span>
+              <div className="space-y-1">
+                <div>{offer.notice}</div>
+                <div className="text-[11px] text-stone-600 tabular-nums">
+                  <b>Standard Base:</b> Bharat Sookshma Udyam Suraksha (BSUS) · <b>GST (18% incl.):</b>{" "}
+                  ₹{Math.round(offer.total_premium_inr / 1.18).toLocaleString("en-IN")} base + ₹
+                  {(offer.total_premium_inr - Math.round(offer.total_premium_inr / 1.18)).toLocaleString("en-IN")} GST ={" "}
+                  <b>₹{offer.total_premium_inr.toLocaleString("en-IN")}</b> · <b>15-day free-look</b> · Pro-rata refund on 1-tap cancel per insurer terms.
+                </div>
+              </div>
             </div>
           </div>
 
@@ -184,12 +193,22 @@ export function CoverConsentPage() {
           </div>
 
           {suppression.suppressed ? (
-            <div className="flex items-start gap-3 rounded-2xl border border-stone-200 bg-stone-100 p-4 text-xs text-stone-700">
-              <EyeOff className="mt-0.5 h-5 w-5 shrink-0 text-stone-500" />
-              <div>
-                <div className="font-bold text-stone-900">Proactive Prompts Suppressed (2 Ignored Offers)</div>
-                <p className="mt-0.5">{suppression.note}</p>
+            <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-100 p-4 text-xs text-stone-700">
+              <div className="flex items-start gap-3">
+                <EyeOff className="mt-0.5 h-5 w-5 shrink-0 text-stone-500" />
+                <div>
+                  <div className="font-bold text-stone-900">Seasonal Prompts Hidden (Dismissed 2/2 times)</div>
+                  <p className="mt-0.5">{suppression.note}</p>
+                </div>
               </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void resetOfferNudges()}
+                className="rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-[#1B4332] hover:bg-stone-50 disabled:opacity-50"
+              >
+                Undo / Re-enable Seasonal Offers
+              </button>
             </div>
           ) : (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs space-y-3">
@@ -205,6 +224,9 @@ export function CoverConsentPage() {
                         ? nudge.message
                         : "Switch Season Preview to Diwali or Monsoon to test seasonal top-ups. Never auto-enrolled."}
                     </div>
+                    <div className="mt-1 text-[11px] text-amber-800/80">
+                      2-strike anti-spam rule: dismissing twice hides seasonal banners; voluntary base cover stays open.
+                    </div>
                   </div>
                 </div>
                 <button
@@ -213,7 +235,7 @@ export function CoverConsentPage() {
                   onClick={() => void dismissOffer()}
                   className="min-h-[36px] rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100"
                 >
-                  Ignore ({suppression.dismissal_count}/2)
+                  Dismiss Seasonal Offer ({suppression.dismissal_count}/2)
                 </button>
               </div>
               {nudge && (
@@ -362,10 +384,10 @@ export function CoverConsentPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate("/app/claims")}
+                  onClick={() => navigate("/app/ledger")}
                   className="min-h-[48px] w-full rounded-xl bg-emeraldbrand px-4 py-3 text-sm font-bold text-white hover:bg-[#143326]"
                 >
-                  Report a Loss by Voice →
+                  Next: 4. Deduction Ledger →
                 </button>
               </div>
             )}

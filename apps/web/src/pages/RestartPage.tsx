@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { AlertOctagon, CheckCircle2, Clock, Copy, Maximize2, QrCode, Sparkles, Truck, Volume2, X } from "lucide-react";
 import { useZera } from "../context/ZeraContext";
@@ -38,6 +38,7 @@ function playChimeAndSpeak(amount: number) {
 }
 
 export function RestartPage() {
+  const navigate = useNavigate();
   const {
     passport,
     policy,
@@ -49,6 +50,7 @@ export function RestartPage() {
     saveUpi,
     triggerRestart,
     simulateBackupPayment,
+    logout,
   } = useZera();
 
   const [standeeOpen, setStandeeOpen] = useState(false);
@@ -56,6 +58,12 @@ export function RestartPage() {
   const [upiInput, setUpiInput] = useState(passport?.upi_id ?? "");
   const [customAmt, setCustomAmt] = useState(250);
   const [lastAlert, setLastAlert] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (passport?.upi_id !== undefined) {
+      setUpiInput(passport.upi_id ?? "");
+    }
+  }, [passport?.upi_id]);
 
   if (!passport) {
     return (
@@ -82,7 +90,10 @@ export function RestartPage() {
     );
   }
 
-  const activeTicket = latestRestart ?? tickets[0] ?? null;
+  const activeTicket = tickets[0] ?? latestRestart ?? null;
+  const ticketDone = activeTicket?.status === "delivered";
+  const ticketDispatched = activeTicket?.status === "dispatched" || ticketDone;
+  const opsNote = (activeTicket?.detail as { ops_note?: string } | undefined)?.ops_note;
   const activeUpi = passport.upi_id?.trim() || `zera.demo.${passport.merchant_id}@paytm`;
   // No preset am= parameter so personal and business UPI apps open a normal "pay to" screen.
   const qrPayload = `upi://pay?pa=${activeUpi}&pn=${encodeURIComponent(passport.shop_name)}&cu=INR`;
@@ -265,10 +276,17 @@ export function RestartPage() {
               <div className="flex items-start gap-2 rounded-xl bg-[#ECF4EF] p-2.5 text-navy font-bold">
                 <CheckCircle2 className="h-4 w-4 shrink-0" /> 2. Replacement Logged ({passport.device_id})
               </div>
-              <div className="flex items-start gap-2 rounded-xl bg-stone-50 p-2.5 text-stone-700">
-                <Clock className="h-4 w-4 shrink-0 text-amberbrand" />
+              <div className={`flex items-start gap-2 rounded-xl p-2.5 ${ticketDispatched ? "bg-[#ECF4EF] text-emeraldbrand font-bold" : "bg-stone-50 text-stone-700"}`}>
+                {ticketDispatched ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emeraldbrand" />
+                ) : (
+                  <Clock className="h-4 w-4 shrink-0 text-amberbrand" />
+                )}
                 <span>
-                  <b>3. Field Dispatch ({etaRange[0]}–{etaRange[1]} working days):</b> {etaNote}
+                  <b>
+                    3. Field Dispatch ({ticketDone ? "Delivered" : ticketDispatched ? "Dispatched" : `${etaRange[0]}–${etaRange[1]} working days`}):
+                  </b>{" "}
+                  {opsNote || etaNote}
                 </span>
               </div>
             </div>
@@ -317,6 +335,30 @@ export function RestartPage() {
           </div>
         </div>
       )}
+      {/* Linear Demo Flow Navigation */}
+      <div className="lg:col-span-12 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white px-5 py-3.5 text-xs">
+        <Link to="/app/claims" className="font-semibold text-stone-600 hover:text-[#1B4332]">
+          ← 5. Voice Claim
+        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/app/certificate"
+            className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 font-semibold text-[#1C1917] hover:bg-stone-50"
+          >
+            View Policy Certificate
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              navigate("/login?mode=partner");
+            }}
+            className="rounded-xl bg-[#1B4332] px-4 py-2 font-semibold text-white hover:bg-[#143326]"
+          >
+            Done with Merchant → Switch to Insurer / Ops
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

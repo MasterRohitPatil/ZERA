@@ -1,76 +1,76 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="Without Zera vs With Zera merchant disruption timeline">
-  <rect width="1200" height="340" rx="20" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" />
+  <rect width="1200" height="340" rx="20" fill="#FAF9F6" stroke="#E7E5E4" stroke-width="1.5" />
 
-  <text x="40" y="42" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="18" font-weight="800" fill="#0B1F3A">
+  <text x="40" y="42" font-family="DM Sans, Segoe UI, system-ui, sans-serif" font-size="18" font-weight="800" fill="#1C1917" letter-spacing="-0.3">
     Why Kirana Merchants Need Continuity, Not Just a Claim Form
   </text>
-  <text x="40" y="64" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="12.5" fill="#475569">
+  <text x="40" y="64" font-family="DM Sans, Segoe UI, system-ui, sans-serif" font-size="12.5" fill="#57534E">
     When a Soundbox is stolen or stock burns, a shop loses digital payment acceptance on the exact day it needs liquidity most.
   </text>
 
   <!-- Track 1: Without Zera -->
   <rect x="36" y="84" width="1128" height="110" rx="14" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.5" />
-  <rect x="52" y="96" width="248" height="24" rx="12" fill="#B91C1C" />
-  <text x="176" y="112" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">
+  <rect x="52" y="96" width="248" height="24" rx="12" fill="#991B1B" />
+  <text x="176" y="112" text-anchor="middle" font-family="DM Sans, Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#FAF9F6">
     WITHOUT ZERA (AFTERTHOUGHT)
   </text>
 
-  <g transform="translate(52, 130)" font-family="Segoe UI, Inter, system-ui, sans-serif">
+  <g transform="translate(52, 130)" font-family="DM Sans, Segoe UI, system-ui, sans-serif">
     <rect width="196" height="50" rx="10" fill="#FFFFFF" stroke="#FCA5A5" />
-    <text x="12" y="21" font-size="11.5" font-weight="700" fill="#991B1B">1. Lump-Sum Friction</text>
-    <text x="12" y="38" font-size="10.5" fill="#64748B">₹7,300 annual cheque skipped</text>
+    <text x="12" y="21" font-size="11.5" font-weight="700" fill="#7F1D1D">1. Lump-Sum Friction</text>
+    <text x="12" y="38" font-size="10.5" fill="#57534E">₹7,300 annual cheque skipped</text>
 
-    <path d="M202 25 H220" stroke="#EF4444" stroke-width="2" />
+    <path d="M202 25 H220" stroke="#DC2626" stroke-width="2" />
     <rect x="226" width="196" height="50" rx="10" fill="#FFFFFF" stroke="#FCA5A5" />
-    <text x="238" y="21" font-size="11.5" font-weight="700" fill="#991B1B">2. Fire / Theft Strikes</text>
-    <text x="238" y="38" font-size="10.5" fill="#64748B">Stock &amp; Soundbox lost</text>
+    <text x="238" y="21" font-size="11.5" font-weight="700" fill="#7F1D1D">2. Fire / Theft Strikes</text>
+    <text x="238" y="38" font-size="10.5" fill="#57534E">Stock &amp; Soundbox lost</text>
 
-    <path d="M428 25 H446" stroke="#EF4444" stroke-width="2" />
+    <path d="M428 25 H446" stroke="#DC2626" stroke-width="2" />
     <rect x="452" width="196" height="50" rx="10" fill="#FFFFFF" stroke="#FCA5A5" />
-    <text x="464" y="21" font-size="11.5" font-weight="700" fill="#991B1B">3. Counter Dead 2–5d</text>
-    <text x="464" y="38" font-size="10.5" fill="#64748B">Digital UPI collections halt</text>
+    <text x="464" y="21" font-size="11.5" font-weight="700" fill="#7F1D1D">3. Counter Dead 2–5d</text>
+    <text x="464" y="38" font-size="10.5" fill="#57534E">Digital UPI collections halt</text>
 
-    <path d="M654 25 H672" stroke="#EF4444" stroke-width="2" />
+    <path d="M654 25 H672" stroke="#DC2626" stroke-width="2" />
     <rect x="678" width="196" height="50" rx="10" fill="#FFFFFF" stroke="#FCA5A5" />
-    <text x="690" y="21" font-size="11.5" font-weight="700" fill="#991B1B">4. Paperwork Drop-off</text>
-    <text x="690" y="38" font-size="10.5" fill="#64748B">Long English forms abandoned</text>
+    <text x="690" y="21" font-size="11.5" font-weight="700" fill="#7F1D1D">4. Paperwork Drop-off</text>
+    <text x="690" y="38" font-size="10.5" fill="#57534E">Long English forms abandoned</text>
 
-    <path d="M880 25 H898" stroke="#EF4444" stroke-width="2" />
+    <path d="M880 25 H898" stroke="#DC2626" stroke-width="2" />
     <rect x="904" width="192" height="50" rx="10" fill="#991B1B" />
-    <text x="916" y="21" font-size="11.5" font-weight="700" fill="#FFFFFF">5. Double Revenue Hit</text>
+    <text x="916" y="21" font-size="11.5" font-weight="700" fill="#FAF9F6">5. Double Revenue Hit</text>
     <text x="916" y="38" font-size="10.5" fill="#FEE2E2">Lost stock + lost daily sales</text>
   </g>
 
   <!-- Track 2: With Zera -->
-  <rect x="36" y="208" width="1128" height="112" rx="14" fill="#ECFEFF" stroke="#A5F3FC" stroke-width="1.5" />
-  <rect x="52" y="220" width="276" height="24" rx="12" fill="#0F766E" />
-  <text x="190" y="236" text-anchor="middle" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">
+  <rect x="36" y="208" width="1128" height="112" rx="14" fill="#ECF4EF" stroke="#B7E4C7" stroke-width="1.5" />
+  <rect x="52" y="220" width="276" height="24" rx="12" fill="#1B4332" />
+  <text x="190" y="236" text-anchor="middle" font-family="DM Sans, Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#FAF9F6">
     WITH ZERA (DEFAULT + SHOP RESTART)
   </text>
 
-  <g transform="translate(52, 254)" font-family="Segoe UI, Inter, system-ui, sans-serif">
-    <rect width="196" height="52" rx="10" fill="#FFFFFF" stroke="#5EEAD4" />
-    <text x="12" y="22" font-size="11.5" font-weight="700" fill="#0B1F3A">1. Passport + Opt-In</text>
-    <text x="12" y="39" font-size="10.5" fill="#475569">₹20/d equiv · ₹7,300 upfront</text>
+  <g transform="translate(52, 254)" font-family="DM Sans, Segoe UI, system-ui, sans-serif">
+    <rect width="196" height="52" rx="10" fill="#FFFFFF" stroke="#A7C9B7" />
+    <text x="12" y="22" font-size="11.5" font-weight="700" fill="#1C1917">1. Passport + Opt-In</text>
+    <text x="12" y="39" font-size="10.5" fill="#57534E">₹20/d equiv · ₹7,300 upfront</text>
 
-    <path d="M202 26 H220" stroke="#0F766E" stroke-width="2" />
-    <rect x="226" width="196" height="52" rx="10" fill="#FFFFFF" stroke="#5EEAD4" />
-    <text x="238" y="22" font-size="11.5" font-weight="700" fill="#0B1F3A">2. T+0m: Speak Loss</text>
-    <text x="238" y="39" font-size="10.5" fill="#475569">Voice in HI / MR / EN</text>
+    <path d="M202 26 H220" stroke="#1B4332" stroke-width="2" />
+    <rect x="226" width="196" height="52" rx="10" fill="#FFFFFF" stroke="#A7C9B7" />
+    <text x="238" y="22" font-size="11.5" font-weight="700" fill="#1C1917">2. T+0m: Speak Loss</text>
+    <text x="238" y="39" font-size="10.5" fill="#57534E">Voice in HI / MR / EN</text>
 
-    <path d="M428 26 H446" stroke="#0F766E" stroke-width="2" />
-    <rect x="452" width="196" height="52" rx="10" fill="#FFFFFF" stroke="#5EEAD4" />
-    <text x="464" y="22" font-size="11.5" font-weight="700" fill="#0B1F3A">3. T+78s: Pre-Filled FNOL</text>
-    <text x="464" y="39" font-size="10.5" fill="#475569">Passport → Insurer ACK</text>
+    <path d="M428 26 H446" stroke="#1B4332" stroke-width="2" />
+    <rect x="452" width="196" height="52" rx="10" fill="#FFFFFF" stroke="#A7C9B7" />
+    <text x="464" y="22" font-size="11.5" font-weight="700" fill="#1C1917">3. Pre-Filled FNOL</text>
+    <text x="464" y="39" font-size="10.5" fill="#57534E">Passport → Insurer ACK</text>
 
-    <path d="M654 26 H672" stroke="#0F766E" stroke-width="2" />
-    <rect x="678" width="196" height="52" rx="10" fill="#0B1F3A" />
-    <text x="690" y="22" font-size="11.5" font-weight="700" fill="#38BDF8">4. T+4m: Backup UPI QR</text>
-    <text x="690" y="39" font-size="10.5" fill="#E2E8F0">Counter payments resume today</text>
+    <path d="M654 26 H672" stroke="#1B4332" stroke-width="2" />
+    <rect x="678" width="196" height="52" rx="10" fill="#1B4332" />
+    <text x="690" y="22" font-size="11.5" font-weight="700" fill="#FDE68A">4. Day 0: Backup UPI QR</text>
+    <text x="690" y="39" font-size="10.5" fill="#ECF4EF">Counter payments resume today</text>
 
-    <path d="M880 26 H898" stroke="#0F766E" stroke-width="2" />
-    <rect x="904" width="192" height="52" rx="10" fill="#0F766E" />
-    <text x="916" y="22" font-size="11.5" font-weight="700" fill="#FFFFFF">5. T+2–5d: Hardware</text>
-    <text x="916" y="39" font-size="10.5" fill="#CCFBF1">Replacement Soundbox ticket</text>
+    <path d="M880 26 H898" stroke="#1B4332" stroke-width="2" />
+    <rect x="904" width="192" height="52" rx="10" fill="#2D6A4F" />
+    <text x="916" y="22" font-size="11.5" font-weight="700" fill="#FAF9F6">5. T+2–5d: Hardware</text>
+    <text x="916" y="39" font-size="10.5" fill="#ECF4EF">Replacement Soundbox ticket</text>
   </g>
 </svg>

@@ -80,23 +80,82 @@ def _normalize_phone(raw: str) -> str:
     return digits
 
 
+def _mask_phone(raw: str) -> str:
+    digits = re.sub(r"\D", "", raw or "")
+    return f"XXXXXX{digits[-4:]}" if len(digits) >= 4 else ""
+
+
+def _mask_aadhaar(raw: str) -> str:
+    digits = re.sub(r"\D", "", raw or "")
+    return f"XXXX-XXXX-{digits[-4:]}" if len(digits) >= 4 else ""
+
+
+def _mask_pan(raw: str) -> str:
+    s = (raw or "").strip().upper()
+    return f"{s[:2]}****{s[-3:]}" if len(s) >= 6 else ("••••" if s else "")
+
+
+def _mask_gstin(raw: str) -> str:
+    s = (raw or "").strip().upper()
+    return f"{s[:4]}*******{s[-3:]}" if len(s) >= 8 else ("••••" if s else "")
+
+
 # ---------- onboarding + Dukaan Passport ----------
-def create_merchant_with_passport(shop_name, owner_name, language, shop_age_months, stock_band, device_id, phone: str = "") -> dict:
+def create_merchant_with_passport(
+    shop_name,
+    owner_name,
+    language,
+    shop_age_months,
+    stock_band,
+    device_id,
+    phone: str = "",
+    shop_type: str = "Kirana & General Store",
+    gstin: str = "",
+    pan_no: str = "",
+    aadhaar_no: str = "",
+    shop_established: str = "",
+) -> dict:
     try:
         rules.check_eligibility(stock_band, shop_age_months, bool(device_id))
     except rules.NotEligible as e:
         raise DomainError(str(e), 422)
+    norm_phone = _normalize_phone(phone)
+    if len(norm_phone) >= 10:
+        with db.conn() as c:
+            existing_rows = c.execute("SELECT phone FROM merchants").fetchall()
+            for r in existing_rows:
+                if _normalize_phone(r["phone"] or "") == norm_phone:
+                    raise DomainError("This mobile number is already registered. Please sign in instead.", 409)
+    # UIDAI compliance: store ONLY masked last-4 Aadhaar digits, never full 12 digits.
+    masked_aadhaar = _mask_aadhaar(aadhaar_no)
     mid, pid, ts = _id("mer"), _id("pas"), db.now()
     seal = compute_passport_seal(mid, 1, shop_name, stock_band, device_id, ts)
     with db.conn() as c:
-        c.execute("INSERT INTO merchants(id,shop_name,owner_name,language,shop_age_months,created_at,phone) VALUES(?,?,?,?,?,?,?)",
-                  (mid, shop_name, owner_name, language, shop_age_months, ts, phone.strip()))
+        c.execute(
+            "INSERT INTO merchants(id,shop_name,owner_name,language,shop_age_months,created_at,phone,shop_type,gstin,pan_no,aadhaar_no,shop_established) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                mid,
+                shop_name,
+                owner_name,
+                language,
+                shop_age_months,
+                ts,
+                phone.strip(),
+                (shop_type or "Kirana & General Store").strip(),
+                (gstin or "").strip().upper(),
+                (pan_no or "").strip().upper(),
+                masked_aadhaar,
+                (shop_established or "").strip(),
+            ),
+        )
         c.execute(
             "INSERT INTO passports(id,merchant_id,version,shop_name,stock_band,device_id,created_at,upi_id,seal_hash) "
             "VALUES(?,?,?,?,?,?,?,?,?)",
             (pid, mid, 1, shop_name, stock_band, device_id, ts, "", seal),
         )
-    db.audit(mid, "passport_created", {"passport_id": pid, "stock_band": stock_band, "seal_short": seal[:12]})
+    db.audit(mid, "passport_created", {"passport_id": pid, "stock_band": stock_band, "seal_short": seal[:12]},
+             actor_role="merchant", actor_id=mid)
     add_notification(mid, "passport", "Dukaan Passport Created",
                      f"Passport v1 issued for {shop_name} with SHA-256 seal {seal[:10]}…")
     return get_passport(mid)
@@ -132,14 +191,43 @@ def get_passport(merchant_id: str) -> dict:
         d["seal_hash"] = compute_passport_seal(
             d["merchant_id"], int(d["version"]), d["shop_name"], d["stock_band"], d["device_id"], d["created_at"]
         )
+    mkeys = m.keys()
+    raw_phone = m["phone"] if "phone" in mkeys else ""
+    raw_gstin = m["gstin"] if "gstin" in mkeys else ""
+    raw_pan = m["pan_no"] if "pan_no" in mkeys else ""
+    raw_aadhaar = m["aadhaar_no"] if "aadhaar_no" in mkeys else ""
     return {
         **d,
         "upi_id": d.get("upi_id") or "",
         "owner_name": m["owner_name"],
         "language": m["language"],
         "shop_age_months": m["shop_age_months"],
-        "phone": m["phone"] if "phone" in m.keys() else "",
+        "phone": _mask_phone(raw_phone),
+        "shop_type": (m["shop_type"] if "shop_type" in mkeys and m["shop_type"] else "Kirana & General Store"),
+        "gstin": _mask_gstin(raw_gstin),
+        "pan_no": _mask_pan(raw_pan),
+        "aadhaar_no": _mask_aadhaar(raw_aadhaar),
+        "shop_established": m["shop_established"] if "shop_established" in mkeys else "",
+        "kyc_masked": True,
         "seal_valid": True,
+    }
+
+
+def get_passport_kyc(merchant_id: str) -> dict:
+    """Merchant-only reveal endpoint. Aadhaar stays UIDAI-masked (last 4 digits only stored)."""
+    with db.conn() as c:
+        m = c.execute("SELECT * FROM merchants WHERE id=?", (merchant_id,)).fetchone()
+    if not m:
+        raise DomainError("Merchant not found", 404)
+    mkeys = m.keys()
+    db.audit(merchant_id, "kyc_revealed", {"merchant_id": merchant_id}, actor_role="merchant", actor_id=merchant_id)
+    return {
+        "merchant_id": merchant_id,
+        "phone": m["phone"] if "phone" in mkeys else "",
+        "gstin": m["gstin"] if "gstin" in mkeys else "",
+        "pan_no": m["pan_no"] if "pan_no" in mkeys else "",
+        "aadhaar_no": _mask_aadhaar(m["aadhaar_no"] if "aadhaar_no" in mkeys else ""),
+        "aadhaar_note": "UIDAI rule: only the last 4 digits of Aadhaar are stored.",
     }
 
 
@@ -180,22 +268,33 @@ def offer_suppression(merchant_id: str) -> dict:
     get_passport(merchant_id)
     limit = rules.RULES.get("nudges", {}).get("max_ignored_offers_before_suppression", 2)
     with db.conn() as c:
-        row = c.execute(
-            "SELECT COUNT(*) AS cnt FROM audit WHERE merchant_id=? AND event='offer_dismissed'",
+        reset_row = c.execute(
+            "SELECT id FROM audit WHERE merchant_id=? AND event='offer_nudges_reset' ORDER BY id DESC LIMIT 1",
             (merchant_id,),
+        ).fetchone()
+        last_reset_id = int(reset_row["id"]) if reset_row else 0
+        row = c.execute(
+            "SELECT COUNT(*) AS cnt FROM audit WHERE merchant_id=? AND event='offer_dismissed' AND id>?",
+            (merchant_id, last_reset_id),
         ).fetchone()
     count = int(row["cnt"]) if row else 0
     suppressed = count >= limit
     return {
         "dismissal_count": count,
         "suppressed": suppressed,
-        "note": "Proactive prompts suppressed after 2 ignored offers. Voluntary opt-in remains open." if suppressed else None,
+        "note": "Proactive prompts suppressed after 2 dismissed seasonal offers. Voluntary opt-in remains open." if suppressed else None,
     }
 
 
 def dismiss_offer(merchant_id: str) -> dict:
     get_passport(merchant_id)
     db.audit(merchant_id, "offer_dismissed", {"reason": "merchant_ignored_prompt"})
+    return offer_suppression(merchant_id)
+
+
+def reset_offer_nudges(merchant_id: str) -> dict:
+    get_passport(merchant_id)
+    db.audit(merchant_id, "offer_nudges_reset", {"reason": "merchant_reenabled"})
     return offer_suppression(merchant_id)
 
 
@@ -257,8 +356,11 @@ def active_policy(merchant_id: str) -> dict | None:
             "SELECT * FROM policies WHERE merchant_id=? AND status IN ('active','grace') ORDER BY rowid DESC LIMIT 1",
             (merchant_id,),
         ).fetchone()
-    if not row:
-        return None
+        if not row:
+            return None
+        if row["end_date"] and row["end_date"] < date.today().isoformat():
+            c.execute("UPDATE policies SET status='expired' WHERE id=?", (row["id"],))
+            return None
     d = dict(row)
     d["paused"] = bool(d.get("paused") or 0)
     d["missed_days"] = int(d.get("missed_days") or 0)
@@ -398,7 +500,21 @@ def simulate_deduction(merchant_id: str, settlement_inr: int, day_date: str | No
     grace_days = int(d_rules.get("grace_missed_days", 7))
     lapse_days = int(d_rules.get("lapse_missed_days", 14))
 
-    day_str = day_date or date.today().isoformat()
+    if day_date:
+        day_str = day_date
+    else:
+        with db.conn() as c:
+            last = c.execute(
+                "SELECT day_date FROM deductions WHERE merchant_id=? ORDER BY rowid DESC LIMIT 1",
+                (merchant_id,),
+            ).fetchone()
+        if last and last["day_date"]:
+            try:
+                day_str = (date.fromisoformat(last["day_date"]) + timedelta(days=1)).isoformat()
+            except ValueError:
+                day_str = date.today().isoformat()
+        else:
+            day_str = date.today().isoformat()
     paid = int(pol["paid_inr"])
     missed = int(pol["missed_days"])
     new_status = pol["status"]
@@ -477,27 +593,181 @@ def draft_claim(merchant_id: str, transcript: str) -> dict:
     return {"prefill": prefill, "fnol": fnol, "source": source, "needs_review": needs_review}
 
 
-def submit_claim(merchant_id: str, fnol: dict) -> dict:
+def _max_cover_inr(merchant_id: str, policy: dict | None) -> int:
+    if not policy:
+        return 0
+    base = int(policy["sum_insured_inr"])
+    with db.conn() as c:
+        rows = c.execute(
+            "SELECT COALESCE(SUM(extra_sum_insured_inr), 0) AS extra FROM topups WHERE policy_id=? AND status='active'",
+            (policy["id"],),
+        ).fetchone()
+    extra = int(rows["extra"] or 0) if rows else 0
+    return base + extra
+
+
+def _enrich_claim(row, all_merchant_claims: list, pol: dict | None, merchant_id: str) -> dict:
+    rkeys = row.keys()
+    fnol = json.loads(row["fnol"])
+    ev_raw = row["evidence"] if "evidence" in rkeys and row["evidence"] else "[]"
+    try:
+        evidence = json.loads(ev_raw)
+    except Exception:
+        evidence = []
+    # SLA countdown & elapsed hours (IRDAI 30-day guideline)
+    from datetime import datetime, timezone
+    try:
+        filed_dt = date.fromisoformat(str(row["created_at"])[:10])
+        elapsed = max(0, (date.today() - filed_dt).days)
+    except Exception:
+        elapsed = 0
+    try:
+        created_ts = datetime.fromisoformat(str(row["created_at"]).replace("Z", "+00:00"))
+        if created_ts.tzinfo is None:
+            created_ts = created_ts.replace(tzinfo=timezone.utc)
+        hours_elapsed = max(0, int((datetime.now(timezone.utc) - created_ts).total_seconds() // 3600))
+    except Exception:
+        hours_elapsed = elapsed * 24
+    sla_remaining = max(0, 30 - elapsed)
+
+    st = row["status"]
+    req_info = row["requested_info"] if "requested_info" in rkeys and row["requested_info"] else ""
+    req_reason = row["request_reason"] if "request_reason" in rkeys and row["request_reason"] else ""
+    utr = row["payout_utr"] if "payout_utr" in rkeys else ""
+
+    # 5-stage transparent claim timeline
+    if st == "insurer_approved":
+        stages = [
+            {"key": "filed", "label": "Claim Filed", "state": "done"},
+            {"key": "passport", "label": "Passport Verified", "state": "done"},
+            {"key": "review", "label": "Insurer Review", "state": "done"},
+            {"key": "decision", "label": "Approved", "state": "done"},
+            {"key": "payout", "label": "Payout / UTR", "state": "done" if utr else "active"},
+        ]
+        eta_note = "Completed — settlement initiated by insurer (historical avg 2–5 working days for bank credit)."
+        delay_status = "completed"
+    elif st == "insurer_declined":
+        stages = [
+            {"key": "filed", "label": "Claim Filed", "state": "done"},
+            {"key": "passport", "label": "Passport Verified", "state": "done"},
+            {"key": "review", "label": "Insurer Review", "state": "done"},
+            {"key": "decision", "label": "Declined", "state": "declined"},
+            {"key": "payout", "label": "Closed", "state": "pending"},
+        ]
+        eta_note = "Completed — closed by insurer. Merchant may escalate via Grievance / IRDAI Bima Bharosa."
+        delay_status = "completed"
+    elif st == "needs_info":
+        stages = [
+            {"key": "filed", "label": "Claim Filed", "state": "done"},
+            {"key": "passport", "label": "Passport Verified", "state": "done"},
+            {"key": "review", "label": "Info Requested", "state": "action_required"},
+            {"key": "decision", "label": "Decision", "state": "pending"},
+            {"key": "payout", "label": "Payout / UTR", "state": "pending"},
+        ]
+        eta_note = "Paused — waiting on merchant info (typically 24–48 hrs after you reply)."
+        delay_status = "waiting_merchant"
+    else:
+        stages = [
+            {"key": "filed", "label": "Claim Filed", "state": "done"},
+            {"key": "passport", "label": "Passport Verified", "state": "done"},
+            {"key": "review", "label": "Insurer Review", "state": "active"},
+            {"key": "decision", "label": "Decision", "state": "pending"},
+            {"key": "payout", "label": "Payout / UTR", "state": "pending"},
+        ]
+        eta_note = "Rough est. 24–48 hrs for review (historical estimate, not guaranteed) · IRDAI limit: 30 days."
+        delay_status = "delayed" if (hours_elapsed > 48 or sla_remaining <= 5) else "on_track"
+
+    # Objective risk / fraud flags for insurer human review
+    flags: list[str] = []
+    max_cover = _max_cover_inr(merchant_id, pol)
+    est = int(fnol.get("estimated_loss_inr") or 0)
+    if pol and fnol.get("loss_date"):
+        try:
+            days_since_start = (date.fromisoformat(fnol["loss_date"]) - date.fromisoformat(pol["start_date"])).days
+            if 0 <= days_since_start <= 7:
+                flags.append("Early loss (within 7 days of policy start)")
+        except Exception:
+            pass
+    if max_cover > 0 and est > int(max_cover * 0.8):
+        flags.append("High claim ratio (>80% of cover limit)")
+    device_claims = sum(
+        1 for other in all_merchant_claims
+        if json.loads(other["fnol"]).get("loss_type") in ("device_theft", "device_damage")
+    )
+    if fnol.get("loss_type") in ("device_theft", "device_damage") and device_claims >= 2:
+        flags.append(f"Repeat device claim ({device_claims} filed)")
+
+    return {
+        **dict(row),
+        "fnol": fnol,
+        "evidence": evidence,
+        "payout_utr": utr,
+        "reason_code": row["reason_code"] if "reason_code" in rkeys else "",
+        "requested_info": req_info,
+        "request_reason": req_reason,
+        "stage_tracker": stages,
+        "estimated_time_note": eta_note,
+        "delay_status": delay_status,
+        "hours_in_process": hours_elapsed,
+        "sla_days_remaining": sla_remaining,
+        "max_cover_inr": max_cover,
+        "fraud_flags": flags,
+        "events": _claim_events(row["id"]),
+    }
+
+
+def submit_claim(merchant_id: str, fnol: dict, evidence: list[dict] | None = None) -> dict:
     pol = active_policy(merchant_id)
     if not pol:
         raise DomainError("An active policy is required", 403)
     required = rules.RULES["claims"]["fnl_required_fields"]
     clean = ai.sanitize_fnol(fnol)
-    clean["loss_date"] = fnol.get("loss_date") or date.today().isoformat()
+    raw_date = str(fnol.get("loss_date") or date.today().isoformat()).strip()[:10]
+    try:
+        parsed_date = date.fromisoformat(raw_date)
+    except ValueError:
+        raise DomainError("Loss date must be a valid YYYY-MM-DD date.", 422)
+    if parsed_date > date.today():
+        raise DomainError("Loss date cannot be in the future.", 422)
+    if parsed_date.isoformat() < pol["start_date"]:
+        raise DomainError(f"Loss date ({parsed_date.isoformat()}) is before your policy start date ({pol['start_date']}).", 422)
+    if parsed_date.isoformat() > pol["end_date"]:
+        raise DomainError(f"Loss date ({parsed_date.isoformat()}) is after your policy end date ({pol['end_date']}).", 422)
+    clean["loss_date"] = parsed_date.isoformat()
+
     missing = [f for f in required if clean.get(f) in (None, "")]
     if missing:
         raise DomainError(f"Missing required fields: {', '.join(missing)}", 422)
+
+    with db.conn() as c:
+        existing_rows = c.execute("SELECT status, fnol FROM claims WHERE policy_id=?", (pol["id"],)).fetchall()
+        for ex in existing_rows:
+            if ex["status"] == "insurer_declined":
+                continue
+            ex_f = json.loads(ex["fnol"])
+            if ex_f.get("loss_type") == clean["loss_type"] and ex_f.get("loss_date") == clean["loss_date"]:
+                raise DomainError("A claim for this loss type and date is already filed on this policy.", 409)
+
+    clean_ev = []
+    for item in (evidence or [])[:5]:
+        if isinstance(item, dict) and item.get("name"):
+            clean_ev.append({"name": str(item["name"])[:80], "kind": str(item.get("kind") or "document")[:40]})
+
     cid = _id("clm")
     ref = "ACK-" + hashlib.sha1(cid.encode()).hexdigest()[:8].upper()
     ts = db.now()
     with db.conn() as c:
-        c.execute("INSERT INTO claims VALUES(?,?,?,?,?,?,?)",
-                  (cid, merchant_id, pol["id"], json.dumps(clean, ensure_ascii=False),
-                   "acknowledged_by_insurer", ref, ts))
+        c.execute(
+            "INSERT INTO claims(id,merchant_id,policy_id,fnol,status,insurer_ref,created_at,evidence,payout_utr,reason_code) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (cid, merchant_id, pol["id"], json.dumps(clean, ensure_ascii=False),
+             "acknowledged_by_insurer", ref, ts, json.dumps(clean_ev), "", ""),
+        )
         c.execute("INSERT INTO claim_events VALUES(?,?,?,?,?,?,?)",
                   (_id("cev"), cid, "merchant", "acknowledged_by_insurer", None,
                    "FNOL pre-filled from Dukaan Passport and forwarded to licensed insurer.", ts))
-    db.audit(merchant_id, "claim_submitted", {"claim_id": cid, "insurer_ref": ref})
+    db.audit(merchant_id, "claim_submitted", {"claim_id": cid, "insurer_ref": ref, "evidence_count": len(clean_ev)},
+             actor_role="merchant", actor_id=merchant_id)
     add_notification(merchant_id, "claim", f"Claim {ref} Acknowledged",
                      "Your report reached the insurer. The insurer alone reviews and decides the claim.")
     result = {
@@ -514,65 +784,147 @@ def list_claims(merchant_id: str) -> list[dict]:
     get_passport(merchant_id)
     with db.conn() as c:
         rows = c.execute("SELECT * FROM claims WHERE merchant_id=? ORDER BY rowid DESC", (merchant_id,)).fetchall()
-    return [{**dict(r), "fnol": json.loads(r["fnol"]), "events": _claim_events(r["id"])} for r in rows]
+        pols = {r["id"]: dict(r) for r in c.execute("SELECT * FROM policies WHERE merchant_id=?", (merchant_id,)).fetchall()}
+    return [_enrich_claim(r, rows, pols.get(r["policy_id"]), merchant_id) for r in rows]
 
 
-def merchant_reply_claim(merchant_id: str, claim_id: str, message: str) -> dict:
+def merchant_reply_claim(
+    merchant_id: str,
+    claim_id: str,
+    message: str = "",
+    evidence: list[dict] | None = None,
+) -> dict:
+    clean_msg = (message or "").strip()[:600]
+    clean_new: list[dict] = []
+    for item in (evidence or [])[:5]:
+        if isinstance(item, dict) and item.get("name"):
+            clean_new.append({
+                "name": str(item["name"])[:80],
+                "kind": str(item.get("kind") or "document")[:40],
+            })
+    if not clean_msg and not clean_new:
+        raise DomainError("Please enter a reply message or attach at least one document.", 422)
+
     with db.conn() as c:
         row = c.execute("SELECT * FROM claims WHERE id=? AND merchant_id=?", (claim_id, merchant_id)).fetchone()
         if not row:
             raise DomainError("Claim not found", 404)
-        c.execute("UPDATE claims SET status='under_insurer_review' WHERE id=?", (claim_id,))
+        rkeys = row.keys()
+        existing_raw = row["evidence"] if "evidence" in rkeys and row["evidence"] else "[]"
+        try:
+            existing_ev = json.loads(existing_raw)
+        except Exception:
+            existing_ev = []
+        merged_ev = (existing_ev + clean_new)[:10]
+        event_note = clean_msg or "Submitted requested supporting document(s)."
+        if clean_new:
+            labels = ", ".join(f"{e['kind']}: {e['name']}" for e in clean_new)
+            event_note = f"{event_note} [Attached: {labels}]"
+        c.execute(
+            "UPDATE claims SET status='under_insurer_review', requested_info='', evidence=? WHERE id=?",
+            (json.dumps(merged_ev), claim_id),
+        )
         c.execute("INSERT INTO claim_events VALUES(?,?,?,?,?,?,?)",
-                  (_id("cev"), claim_id, "merchant", "under_insurer_review", None, message.strip()[:600], db.now()))
-    db.audit(merchant_id, "claim_info_replied", {"claim_id": claim_id})
+                  (_id("cev"), claim_id, "merchant", "under_insurer_review", None, event_note[:600], db.now()))
+    db.audit(
+        merchant_id,
+        "claim_info_replied",
+        {"claim_id": claim_id, "evidence_added": len(clean_new)},
+        actor_role="merchant",
+        actor_id=merchant_id,
+    )
     return list_claims(merchant_id)[0]
 
 
 def insurer_list_claims() -> list[dict]:
     with db.conn() as c:
         rows = c.execute("SELECT * FROM claims ORDER BY rowid DESC").fetchall()
+        pols = {r["id"]: dict(r) for r in c.execute("SELECT * FROM policies").fetchall()}
+    by_merchant: dict[str, list] = {}
+    for r in rows:
+        by_merchant.setdefault(r["merchant_id"], []).append(r)
     out = []
     for r in rows:
         p = get_passport(r["merchant_id"])
         seal_ok = verify_passport_seal({**p, "seal_hash": p["seal_hash"]})
-        out.append({
-            **dict(r),
-            "fnol": json.loads(r["fnol"]),
-            "events": _claim_events(r["id"]),
-            "passport": {
-                "shop_name": p["shop_name"], "owner_name": p["owner_name"], "device_id": p["device_id"],
-                "stock_band": p["stock_band"], "version": p["version"], "seal_hash": p["seal_hash"],
-                "seal_valid": seal_ok,
-            },
-        })
+        enriched = _enrich_claim(r, by_merchant.get(r["merchant_id"], []), pols.get(r["policy_id"]), r["merchant_id"])
+        enriched["passport"] = {
+            "shop_name": p["shop_name"], "owner_name": p["owner_name"], "device_id": p["device_id"],
+            "stock_band": p["stock_band"], "version": p["version"], "seal_hash": p["seal_hash"],
+            "seal_valid": seal_ok,
+        }
+        out.append(enriched)
     return out
 
 
-def insurer_decide_claim(claim_id: str, decision: str, assessed_amount_inr: int | None, note: str) -> dict:
+def insurer_decide_claim(
+    claim_id: str,
+    decision: str,
+    assessed_amount_inr: int | None,
+    note: str,
+    reason_code: str = "",
+    requested_info: str = "",
+) -> dict:
     if decision not in {"approved", "needs_info", "declined"}:
         raise DomainError("Decision must be approved, needs_info, or declined", 422)
     with db.conn() as c:
         row = c.execute("SELECT * FROM claims WHERE id=?", (claim_id,)).fetchone()
         if not row:
             raise DomainError("Claim not found", 404)
+        pol_row = c.execute("SELECT * FROM policies WHERE id=?", (row["policy_id"],)).fetchone()
         mid = row["merchant_id"]
-        status = f"insurer_{decision}" if decision != "needs_info" else "needs_info"
-        clean_note = note.strip()[:600]
-        if decision == "approved" and "payment follows" not in clean_note.lower():
-            clean_note = (clean_note + " Settlement follows the insurer's standard process.").strip()
-        c.execute("UPDATE claims SET status=? WHERE id=?", (status, claim_id))
+        if row["status"] in {"insurer_approved", "insurer_declined"}:
+            raise DomainError("Final insurer decision is already recorded and locked for this claim.", 409)
+    max_cover = _max_cover_inr(mid, dict(pol_row) if pol_row else None)
+    if decision == "approved" and assessed_amount_inr is not None and max_cover > 0 and assessed_amount_inr > max_cover:
+        raise DomainError(f"Assessed amount (₹{assessed_amount_inr:,}) exceeds active cover limit (₹{max_cover:,}).", 422)
+
+    default_codes = {
+        "approved": "policy_terms_verified",
+        "needs_info": "additional_docs_required",
+        "declined": "excluded_peril",
+    }
+    eff_code = (reason_code or default_codes[decision]).strip()[:60]
+    status = f"insurer_{decision}" if decision != "needs_info" else "needs_info"
+    utr = ("UTR-INS-" + hashlib.sha1(claim_id.encode()).hexdigest()[:10].upper()) if decision == "approved" else ""
+    clean_note = note.strip()[:600]
+    clean_req_info = (requested_info.strip()[:200] if decision == "needs_info" else "")
+    if decision == "needs_info" and not clean_req_info:
+        clean_req_info = "Clarification / supporting document"
+    if decision == "approved" and "payment follows" not in clean_note.lower():
+        clean_note = (clean_note + f" Settlement follows the insurer's standard process (Ref: {utr}).").strip()
+
+    with db.conn() as c:
+        cur = c.execute(
+            "UPDATE claims SET status=?, payout_utr=?, reason_code=?, requested_info=?, request_reason=? "
+            "WHERE id=? AND status NOT IN ('insurer_approved','insurer_declined')",
+            (status, utr, eff_code, clean_req_info, clean_note, claim_id),
+        )
+        if cur.rowcount == 0:
+            raise DomainError("Final insurer decision is already recorded and locked for this claim.", 409)
+        event_note = f"Requested: {clean_req_info} — Reason: {clean_note}" if decision == "needs_info" else clean_note
         c.execute("INSERT INTO claim_events VALUES(?,?,?,?,?,?,?)",
-                  (_id("cev"), claim_id, "insurer", status, assessed_amount_inr, clean_note, db.now()))
-    db.audit(mid, "insurer_claim_decided", {
-        "claim_id": claim_id, "decision": decision, "assessed_amount_inr": assessed_amount_inr,
-    })
+                  (_id("cev"), claim_id, "insurer", status, assessed_amount_inr, event_note, db.now()))
+    db.audit(
+        mid,
+        "insurer_claim_decided",
+        {
+            "claim_id": claim_id,
+            "decision": decision,
+            "reason_code": eff_code,
+            "requested_info": clean_req_info,
+            "assessed_amount_inr": assessed_amount_inr,
+            "payout_utr": utr,
+        },
+        actor_role="insurer",
+        actor_id="insurer_underwriter_1",
+    )
     title_map = {
         "approved": f"Insurer Decision: Approved ({row['insurer_ref']})",
-        "needs_info": f"Insurer Requested Info ({row['insurer_ref']})",
+        "needs_info": f"Action Needed: {clean_req_info} ({row['insurer_ref']})",
         "declined": f"Insurer Decision: Declined ({row['insurer_ref']})",
     }
-    add_notification(mid, "claim", title_map[decision], clean_note)
+    add_notification(mid, "claim", title_map[decision], event_note)
     return next(item for item in insurer_list_claims() if item["id"] == claim_id)
 
 
@@ -743,16 +1095,28 @@ def list_privacy_requests(merchant_id: str) -> list[dict]:
 # ---------- printable certificate ----------
 def get_certificate(merchant_id: str) -> dict:
     p = get_passport(merchant_id)
+    pol = latest_policy(merchant_id)
+    gst_breakdown = None
+    if pol:
+        total = int(pol["total_premium_inr"])
+        base = round(total / 1.18)
+        gst_breakdown = {"gst_rate_pct": 18, "base_inr": base, "gst_inr": total - base, "total_inr": total}
     return {
         "passport": p,
         "seal_valid": verify_passport_seal(p),
-        "policy": latest_policy(merchant_id),
+        "policy": pol,
         "topups": list_topups(merchant_id),
         "insurer": rules.RULES["product"]["insurer"],
         "product": rules.RULES["product"]["name"],
+        "uin": "IRDAN000BSUS2026V01 (Mock)",
+        "base_product_ref": "Bharat Sookshma Udyam Suraksha (BSUS) — Standard Micro-Enterprise Cover",
+        "free_look_days": 15,
+        "pro_rata_note": "Voluntary cancellation anytime; pro-rata refund applies per insurer terms.",
+        "gst_breakdown": gst_breakdown,
         "disclaimer": (
-            "Zera is the distribution interface. Cover, pricing, and claims are approved by the licensed insurer "
-            "alone. IRDAI intermediary route to be confirmed by counsel. Mock demonstration certificate."
+            "Zera is the distribution interface on top of a standard IRDAI micro-enterprise fire & allied perils "
+            "product. Cover, pricing, and claims are approved by the licensed insurer alone. IRDAI intermediary "
+            "route to be confirmed by counsel. Mock demonstration certificate."
         ),
     }
 
@@ -817,7 +1181,9 @@ def get_audit(merchant_id: str | None = None, limit: int = 40) -> list[dict]:
     return [
         {"id": r["id"], "merchant_id": r["merchant_id"], "event": r["event"],
          "payload": json.loads(r["payload"]), "created_at": r["created_at"],
-         "prev_hash": r["prev_hash"], "row_hash": r["row_hash"]}
+         "prev_hash": r["prev_hash"], "row_hash": r["row_hash"],
+         "actor_role": (r["actor_role"] if "actor_role" in r.keys() and r["actor_role"] else "system"),
+         "actor_id": (r["actor_id"] if "actor_id" in r.keys() else "")}
         for r in rows
     ]
 
@@ -829,23 +1195,121 @@ def tamper_audit_demo() -> dict:
             row = c.execute("SELECT id, payload FROM audit ORDER BY id DESC LIMIT 1").fetchone()
         if not row:
             raise DomainError("No audit rows exist to tamper with", 404)
+        c.execute(
+            "INSERT OR IGNORE INTO audit_tamper_backup(audit_id, original_payload) VALUES(?, ?)",
+            (row["id"], row["payload"]),
+        )
         tampered = json.loads(row["payload"])
         tampered["_tampered_demo"] = True
         c.execute("UPDATE audit SET payload=? WHERE id=?", (json.dumps(tampered, sort_keys=True), row["id"]))
-    return {"tampered_id": row["id"], "message": f"Altered audit record #{row['id']} without updating hash."}
+    return {"tampered_id": row["id"], "message": f"Altered audit record #{row['id']} without updating hash (reversible)."}
+
+
+def restore_audit_demo() -> dict:
+    with db.conn() as c:
+        backups = c.execute("SELECT audit_id, original_payload FROM audit_tamper_backup").fetchall()
+        for b in backups:
+            c.execute("UPDATE audit SET payload=? WHERE id=?", (b["original_payload"], b["audit_id"]))
+        c.execute("DELETE FROM audit_tamper_backup")
+    ver = db.verify_audit_chain()
+    return {"restored_count": len(backups), "verify": ver}
+
+
+# ---------- Ops ticket & partner grievance queues ----------
+def ops_list_tickets() -> list[dict]:
+    with db.conn() as c:
+        rows = c.execute(
+            "SELECT t.*, m.shop_name, m.owner_name FROM tickets t "
+            "LEFT JOIN merchants m ON t.merchant_id = m.id ORDER BY t.rowid DESC"
+        ).fetchall()
+    return [{**dict(r), "detail": json.loads(r["detail"])} for r in rows]
+
+
+def ops_update_ticket_status(ticket_id: str, status: str, note: str = "") -> dict:
+    if status not in {"requested", "dispatched", "delivered"}:
+        raise DomainError("Ticket status must be requested, dispatched, or delivered", 422)
+    with db.conn() as c:
+        row = c.execute("SELECT * FROM tickets WHERE id=?", (ticket_id,)).fetchone()
+        if not row:
+            raise DomainError("Replacement ticket not found", 404)
+        detail = json.loads(row["detail"])
+        if note.strip():
+            detail["ops_note"] = note.strip()[:240]
+        c.execute("UPDATE tickets SET status=?, detail=? WHERE id=?", (status, json.dumps(detail), ticket_id))
+        mid = row["merchant_id"]
+    db.audit(mid, "ticket_status_updated", {"ticket_id": ticket_id, "status": status},
+             actor_role="ops", actor_id="paytm_ops_1")
+    add_notification(mid, "restart", f"Soundbox Ticket {status.title()}",
+                     note.strip() or f"Your replacement Soundbox ticket {ticket_id} is now {status}.")
+    return next(t for t in ops_list_tickets() if t["id"] == ticket_id)
+
+
+def partner_list_grievances(role: str) -> list[dict]:
+    with db.conn() as c:
+        rows = c.execute(
+            "SELECT g.*, m.shop_name, m.owner_name FROM grievances g "
+            "LEFT JOIN merchants m ON g.merchant_id = m.id ORDER BY g.escalation_level DESC, g.rowid DESC"
+        ).fetchall()
+    items = [dict(r) for r in rows]
+    if role == "insurer":
+        return [g for g in items if int(g.get("escalation_level") or 1) >= 2] or items
+    return items
+
+
+def partner_resolve_grievance(grievance_id: str, resolution_note: str, actor_role: str) -> dict:
+    clean = (resolution_note or "").strip()[:500]
+    if not clean:
+        raise DomainError("Please enter a resolution note before resolving the complaint.", 422)
+    with db.conn() as c:
+        row = c.execute("SELECT * FROM grievances WHERE id=?", (grievance_id,)).fetchone()
+        if not row:
+            raise DomainError("Complaint not found", 404)
+        c.execute("UPDATE grievances SET status='resolved', resolution_note=? WHERE id=?", (clean, grievance_id))
+        mid = row["merchant_id"]
+    db.audit(mid, "grievance_resolved", {"grievance_id": grievance_id, "note": clean},
+             actor_role=actor_role, actor_id="insurer_gro_1" if actor_role == "insurer" else "paytm_ops_1")
+    add_notification(mid, "grievance", f"Complaint {grievance_id} Resolved", clean)
+    return next(g for g in partner_list_grievances("ops") if g["id"] == grievance_id)
 
 
 # ---------- Paytm Ops portfolio ----------
 def get_ops_portfolio() -> dict:
     with db.conn() as c:
         live_merchants = c.execute("SELECT COUNT(*) FROM merchants").fetchone()[0]
+        live_consented = c.execute(
+            "SELECT COUNT(DISTINCT merchant_id) FROM consents WHERE kind='policy_terms' AND granted=1"
+        ).fetchone()[0]
         live_active = c.execute("SELECT COUNT(*) FROM policies WHERE status IN ('active','grace')").fetchone()[0]
         live_claims = c.execute("SELECT COUNT(*) FROM claims").fetchone()[0]
         live_approved = c.execute("SELECT COUNT(*) FROM claims WHERE status='insurer_approved'").fetchone()[0]
         live_declined = c.execute("SELECT COUNT(*) FROM claims WHERE status='insurer_declined'").fetchone()[0]
-        live_grievances = c.execute("SELECT COUNT(*) FROM grievances").fetchone()[0]
+        live_grievances = c.execute("SELECT COUNT(*) FROM grievances WHERE status!='resolved'").fetchone()[0]
         live_guardrails = c.execute("SELECT COUNT(*) FROM audit WHERE event='sahayak_guardrail_triggered'").fetchone()[0]
         live_deducted = c.execute("SELECT COALESCE(SUM(deducted_inr),0) FROM deductions").fetchone()[0]
+        merchant_rows = c.execute("SELECT id, shop_name, owner_name FROM merchants ORDER BY rowid DESC").fetchall()
+        live_merchant_list = []
+        for m in merchant_rows:
+            mid = m["id"]
+            p = c.execute(
+                "SELECT stock_band, device_id FROM passports WHERE merchant_id=? ORDER BY version DESC LIMIT 1",
+                (mid,),
+            ).fetchone()
+            pol = c.execute(
+                "SELECT status, paid_inr, total_premium_inr FROM policies WHERE merchant_id=? ORDER BY rowid DESC LIMIT 1",
+                (mid,),
+            ).fetchone()
+            ccnt = c.execute("SELECT COUNT(*) FROM claims WHERE merchant_id=?", (mid,)).fetchone()[0]
+            live_merchant_list.append({
+                "merchant_id": mid,
+                "shop_name": m["shop_name"],
+                "owner_name": m["owner_name"],
+                "stock_band": p["stock_band"] if p else "-",
+                "device_id": p["device_id"] if p else "-",
+                "policy_status": pol["status"] if pol else "none",
+                "paid_inr": int(pol["paid_inr"] or 0) if pol else 0,
+                "total_premium_inr": int(pol["total_premium_inr"] or 0) if pol else 0,
+                "claims_count": int(ccnt),
+            })
     return {
         "synthetic_baseline": True,
         "claims_float_held_by_paytm_inr": 0,
@@ -859,6 +1323,44 @@ def get_ops_portfolio() -> dict:
             "sahayak_guardrails_triggered": live_guardrails,
             "simulated_deductions_inr": live_deducted,
         },
+        "live_funnel": {
+            "onboarded": live_merchants,
+            "consented_terms": live_consented,
+            "active_policies": live_active,
+            "claims_filed": live_claims,
+            "claims_approved": live_approved,
+        },
+        "premium_remittance": {
+            "collected_inr": live_deducted,
+            "remitted_to_insurer_inr": live_deducted,
+            "held_by_paytm_inr": 0,
+        },
+        "live_merchants": live_merchant_list,
+        "process_tracker": [
+            {
+                "kind": "claim",
+                "ref": c["insurer_ref"],
+                "shop_name": c["passport"]["shop_name"],
+                "stage": next((s["label"] for s in c["stage_tracker"] if s["state"] in ("active", "action_required", "declined")), "Completed"),
+                "status": c["status"],
+                "eta_note": c["estimated_time_note"],
+                "delay_status": c["delay_status"],
+                "hours_elapsed": c["hours_in_process"],
+            }
+            for c in insurer_list_claims()
+        ] + [
+            {
+                "kind": "ticket",
+                "ref": t["id"],
+                "shop_name": t.get("shop_name") or t["merchant_id"],
+                "stage": "Replacement " + t["status"].title(),
+                "status": t["status"],
+                "eta_note": "Est. 2–5 working days (depends on Paytm service capacity).",
+                "delay_status": "completed" if t["status"] == "delivered" else "on_track",
+                "hours_elapsed": 0,
+            }
+            for t in ops_list_tickets()
+        ],
         "synthetic_pilot_cohort": {
             "active_policies": 1308,
             "annualised_gwp_cr": 0.95,

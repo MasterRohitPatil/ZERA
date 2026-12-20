@@ -301,6 +301,18 @@ export function MerchantHomePage() {
           </span>
         </Link>
       </div>
+      {/* Linear Demo Flow Navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white px-5 py-3.5 text-xs">
+        <span className="text-stone-600">
+          Step <b>1 of 6</b> · Merchant overview &amp; DPDP-gated QR settlement history.
+        </span>
+        <Link
+          to="/app/passport"
+          className="rounded-xl bg-[#1B4332] px-4 py-2 font-semibold text-white hover:bg-[#143326]"
+        >
+          Next: 2. Dukaan Passport →
+        </Link>
+      </div>
     </div>
   );
 }

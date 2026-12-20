@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Bot, Send, ShieldAlert, X } from "lucide-react";
+import { ArrowRight, Bot, Mic, Send, ShieldAlert, Square, X } from "lucide-react";
 import { api } from "../api";
 import { useZera } from "../context/ZeraContext";
-import type { ChatMessage } from "../types";
+import type { ChatMessage, Lang } from "../types";
 
 const QUICK_PROMPTS = [
   "My Soundbox was stolen, what now?",
@@ -16,8 +16,12 @@ export function SahayakDrawer() {
   const navigate = useNavigate();
   const { lang, passport, seedDemo } = useZera();
   const [open, setOpen] = useState(false);
+  const [replyLang, setReplyLang] = useState<Lang>(lang);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
@@ -26,6 +30,13 @@ export function SahayakDrawer() {
     },
   ]);
 
+  async function ensureMerchant(): Promise<string> {
+    if (passport?.merchant_id) return passport.merchant_id;
+    const seeded = await seedDemo();
+    if (!seeded?.merchant_id) throw new Error("Load a merchant first.");
+    return seeded.merchant_id;
+  }
+
   async function send(text: string) {
     const clean = text.trim();
     if (!clean || sending) return;
@@ -33,13 +44,8 @@ export function SahayakDrawer() {
     setMessages((m) => [...m, { role: "user", text: clean }]);
     setSending(true);
     try {
-      let mid = passport?.merchant_id;
-      if (!mid) {
-        const seeded = await seedDemo();
-        mid = seeded?.merchant_id;
-      }
-      if (!mid) throw new Error("Load a merchant first.");
-      const res = await api.chatSahayak(mid, clean, lang);
+      const mid = await ensureMerchant();
+      const res = await api.chatSahayak(mid, clean, replyLang);
       setMessages((m) => [
         ...m,
         {
@@ -60,11 +66,57 @@ export function SahayakDrawer() {
     }
   }
 
+  async function toggleMic() {
+    if (recording) {
+      recorderRef.current?.stop();
+      setRecording(false);
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setMessages((m) => [...m, { role: "assistant", text: "Voice input is unavailable in this browser.", source: "system" }]);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      chunksRef.current = [];
+      rec.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      rec.onstop = async () => {
+        stream.getTracks().forEach((tr) => tr.stop());
+        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+        setSending(true);
+        try {
+          const mid = await ensureMerchant();
+          const res = await api.transcribeAudio(mid, blob, "");
+          const text = replyLang === "en" ? (res.english_transcript || res.transcript) : (res.original_transcript || res.transcript);
+          if (text) setInput(text);
+        } catch (err) {
+          setMessages((m) => [
+            ...m,
+            { role: "assistant", text: err instanceof Error ? err.message : "Voice transcription failed.", source: "error" },
+          ]);
+        } finally {
+          setSending(false);
+        }
+      };
+      recorderRef.current = rec;
+      rec.start();
+      setRecording(true);
+    } catch {
+      setMessages((m) => [...m, { role: "assistant", text: "Microphone permission denied.", source: "system" }]);
+    }
+  }
+
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setReplyLang(lang);
+          setOpen(true);
+        }}
         className="fixed bottom-20 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-navy px-4 py-3 text-xs font-extrabold text-white shadow-lg ring-2 ring-cyanbrand/60 hover:bg-stone-800 print:hidden lg:bottom-6 lg:right-6"
       >
         <Bot className="h-4 w-4 text-cyanbrand" />
@@ -74,22 +126,38 @@ export function SahayakDrawer() {
       {open && (
         <div className="fixed inset-0 z-50 flex justify-end bg-stone-900/40 print:hidden">
           <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-stone-200 bg-[#1B4332] px-4 py-3 text-white">
-              <div className="flex items-center gap-2.5">
-                <Bot className="h-5 w-5 text-cyanbrand" />
-                <div>
+            <div className="flex items-center justify-between gap-2 border-b border-stone-200 bg-[#1B4332] px-4 py-3 text-white">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Bot className="h-5 w-5 shrink-0 text-stone-200" />
+                <div className="min-w-0">
                   <div className="text-sm font-extrabold">Zera Sahayak</div>
-                  <div className="text-[10px] text-stone-200">Guardrailed assistant · Never prices or decides claims</div>
+                  <div className="truncate text-[10px] text-stone-200">Guardrailed assistant · Never prices or decides</div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="rounded-lg p-1.5 text-stone-300 hover:bg-white/10 hover:text-white"
-                aria-label="Close chat"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex rounded-lg bg-white/10 p-0.5 text-[10px] font-bold">
+                  {([["en", "EN"], ["hi", "हिं"], ["mr", "मर"]] as [Lang, string][]).map(([code, lbl]) => (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => setReplyLang(code)}
+                      className={`rounded px-1.5 py-0.5 transition-colors ${
+                        replyLang === code ? "bg-white text-[#1B4332]" : "text-stone-200 hover:bg-white/10"
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg p-1 text-stone-300 hover:bg-white/10 hover:text-white"
+                  aria-label="Close chat"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
@@ -159,9 +227,21 @@ export function SahayakDrawer() {
                 <input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask in English, Hindi, or Marathi…"
+                  placeholder={`Speak or type (reply in ${replyLang.toUpperCase()})…`}
                   className="flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs focus:border-cyanbrand focus:outline-none"
                 />
+                <button
+                  type="button"
+                  disabled={sending}
+                  onClick={() => void toggleMic()}
+                  className={`inline-flex items-center justify-center rounded-xl px-3 py-2 text-white transition-colors disabled:opacity-50 ${
+                    recording ? "bg-red-700 hover:bg-red-800" : "bg-[#2D6A4F] hover:bg-[#1B4332]"
+                  }`}
+                  title={recording ? "Stop voice input" : "Speak question"}
+                  aria-label={recording ? "Stop voice input" : "Speak question"}
+                >
+                  {recording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </button>
                 <button
                   type="submit"
                   disabled={sending || !input.trim()}

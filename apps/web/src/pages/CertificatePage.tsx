@@ -59,8 +59,22 @@ export function CertificatePage() {
             <h2 className="mt-2 text-2xl font-extrabold text-navy">{cert.passport.shop_name}</h2>
             <p className="text-sm text-stone-600">Owner: {cert.passport.owner_name}</p>
           </div>
-          <div className="rounded-2xl border border-stone-200 p-2">
-            <QRCodeSVG value={`zera://certificate/${cert.passport.merchant_id}/v${cert.passport.version}`} size={92} />
+          <div className="text-center">
+            <div className="rounded-2xl border border-stone-200 p-2">
+              <QRCodeSVG
+                value={[
+                  "ZERA POLICY CERTIFICATE",
+                  `Shop: ${cert.passport.shop_name}`,
+                  `Owner: ${cert.passport.owner_name}`,
+                  `ID: ${cert.passport.merchant_id}`,
+                  `Soundbox: ${cert.passport.device_id}`,
+                  `UIN: ${cert.uin || "IRDAN000BSUS2026V01 (Mock)"}`,
+                  `Policy: ${cert.policy?.id || "Not Active"}`,
+                ].join("\n")}
+                size={92}
+              />
+            </div>
+            <div className="mt-1 text-[10px] font-semibold text-stone-500">Certificate QR</div>
           </div>
         </div>
 
@@ -115,6 +129,17 @@ export function CertificatePage() {
             <div className="text-stone-600">
               Valid: {cert.policy.start_date} to {cert.policy.end_date} · Insurer: {cert.insurer}
             </div>
+            <div className="grid gap-1.5 border-t border-emeraldbrand/20 pt-2 text-[11px] text-stone-700 sm:grid-cols-2">
+              <div><b>Base Standard Product:</b> {cert.base_product_ref || "Bharat Sookshma Udyam Suraksha (BSUS)"}</div>
+              <div><b>UIN:</b> <span className="font-mono">{cert.uin || "IRDAN000BSUS2026V01 (Mock)"}</span></div>
+              <div><b>Free-Look Period:</b> {cert.free_look_days ?? 15} days from policy start</div>
+              {cert.gst_breakdown && (
+                <div className="tabular-nums">
+                  <b>GST (18% incl.):</b> ₹{cert.gst_breakdown.base_inr.toLocaleString("en-IN")} base + ₹{cert.gst_breakdown.gst_inr.toLocaleString("en-IN")} GST
+                </div>
+              )}
+            </div>
+            {cert.pro_rata_note && <div className="text-[11px] text-stone-600">{cert.pro_rata_note}</div>}
           </div>
         )}
 
